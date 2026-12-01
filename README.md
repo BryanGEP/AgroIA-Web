@@ -295,7 +295,7 @@ Si PowerShell no deja ejecutar `Activate.ps1`, corre una vez `Set-ExecutionPolic
 - [Avances](docs/avances/): un documento por fase con lo construido, decisiones, verificación y commits.
 - [Bitácora diaria](docs/bitacora.md): qué hizo cada integrante por sesión; evidencia de los dailies para Jira.
 - [CLAUDE.md](CLAUDE.md): reglas que siempre se respetan (resumen para Claude Code y para el equipo).
-- [Documento del Entregable 1](docs/Entregable1_AgroIAWeb.docx)
+- [Documento del Entregable 1](docs/entregable-1.md): visión, arquitectura inicial, backlog y estándares de trabajo ([original en Word](docs/Entregable1_AgroIAWeb.docx)).
 - [Documento del Entregable 2](docs/entregable-2.md)
 - [Documento del Entregable 3](docs/entregable-3.md) y su [matriz de accesos](docs/entregable-3/matriz-accesos.md)
 - [Documento del Entregable 4](docs/entregable-4.md): eventos con Redis Streams e IA asíncrona, con su evidencia, resultados y Scrum.
@@ -306,7 +306,7 @@ Si PowerShell no deja ejecutar `Activate.ps1`, corre una vez `Set-ExecutionPolic
 ## Entregas
 
 - **Entrega 1:** fundamentos y planeación del proyecto (equipo y roles Scrum, definición del proyecto, arquitectura, configuración de Jira y estándares de trabajo).
-  - [Documento del Entregable 1](docs/Entregable1_AgroIAWeb.docx)
+  - [Documento del Entregable 1](docs/entregable-1.md) ([original en Word](docs/Entregable1_AgroIAWeb.docx))
 - **Entrega 2:** microservicios con Django/DRF y FastAPI, PostgreSQL y MongoDB, integración con el agente de IA, pruebas, Swagger, Postman y Docker Compose.
   - [Documento del Entregable 2](docs/entregable-2.md)
 - **Entrega 3:** seguridad: autenticación JWT con rotación y blacklist, propagación de identidad a los microservicios, API Gateway, control de acceso por roles, buenas prácticas (CORS, CSP, límites de intentos, log de seguridad) y las pantallas protegidas.
