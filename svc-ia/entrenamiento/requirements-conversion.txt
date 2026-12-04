@@ -13,3 +13,5 @@ numpy==2.1.3
 Pillow==11.3.0
 # preparar_prueba.py: repite el train_test_split del notebook para sacar las fotos de prueba.
 scikit-learn==1.7.2
+# fotos_campo.py: certificados para HTTPS a Wikimedia Commons (ya venía con requests).
+certifi==2026.11.20

@@ -3,7 +3,9 @@
   "archivo": "vision-v1.onnx",
   "sha256": "117fd4e4cfa45b0751d7674fc7c8e3a4bd6de3add6cbf97fa7f04688b7fe1396",
   "fecha": "2026-12-04",
+  "carpeta": "datos/prueba",
   "fotos": 399,
+  "aciertos": 366,
   "exactitud": 0.9173,
   "por_clase": {
     "antracnosis": {
