@@ -21,6 +21,8 @@ from clientes.api import ClienteServicios, Servicio, ServicioNoDisponible
 logger = logging.getLogger(__name__)
 
 PREFIJO_IMAGENES = "/media/tienda/"
+# svc-tienda pagina las categorías de 20 en 20; el tope evita un ciclo si siempre trae `next`.
+MAX_PAGINAS_CATEGORIAS = 25
 
 
 def reescribir_imagen(producto: dict, base_url: str | None = None) -> dict:
@@ -83,8 +85,14 @@ class ClienteTienda:
         return reescribir_imagen(producto, self.base_url)
 
     def categorias(self) -> list[dict]:
-        """Categorías activas (svc-tienda pagina de 20; hoy hay 5)."""
-        return self._json("/api/v1/categorias/").get("results", [])
+        """Todas las categorías activas: recorre las páginas de svc-tienda (20 por página)."""
+        lista = []
+        for pagina in range(1, MAX_PAGINAS_CATEGORIAS + 1):
+            datos = self._json("/api/v1/categorias/", {"page": pagina})
+            lista += datos.get("results", [])
+            if not datos.get("next"):
+                break
+        return lista
 
     def productos(self, params: dict | None = None) -> dict:
         """Página de productos: {"count", "next", "previous", "results"}."""

@@ -47,6 +47,7 @@ class TiendaFalsa:
         self.caida = False
         self.imagenes: dict[str, tuple[bytes, str]] = {}
         self.conteo: int | None = None  # para simular más páginas
+        self.categorias = list(CATEGORIAS)  # se paginan de 20 en 20, como en svc-tienda
 
     def __call__(self, peticion: httpx.Request) -> httpx.Response:
         self.peticiones.append(peticion)
@@ -54,8 +55,17 @@ class TiendaFalsa:
             raise httpx.ConnectError("svc-tienda caído")
         ruta = peticion.url.path
         if ruta == "/api/v1/categorias/":
+            pagina = int(peticion.url.params.get("page", "1"))
+            inicio = (pagina - 1) * 20
+            hay_mas = len(self.categorias) > inicio + 20
             return httpx.Response(
-                200, json={"count": 2, "next": None, "previous": None, "results": CATEGORIAS}
+                200,
+                json={
+                    "count": len(self.categorias),
+                    "next": f"http://svc-tienda:8000{ruta}?page={pagina + 1}" if hay_mas else None,
+                    "previous": None,
+                    "results": self.categorias[inicio : inicio + 20],
+                },
             )
         if ruta == "/api/v1/productos/":
             if peticion.url.params.get("page", "1") not in ("1",):

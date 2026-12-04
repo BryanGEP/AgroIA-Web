@@ -65,9 +65,22 @@ def desactivar_producto(request: HttpRequest, slug: str) -> None:
     con_sesion(request, "tienda", "DELETE", f"productos/{slug}/")
 
 
+# svc-tienda pagina las categorías de 20 en 20. El panel las necesita todas (listado y
+# selector del producto); el tope evita un ciclo si el servicio siempre trae `next`.
+MAX_PAGINAS_CATEGORIAS = 25
+
+
 def categorias(request: HttpRequest) -> list[dict]:
-    datos = con_sesion(request, "tienda", "GET", "categorias/")
-    return datos.get("results", []) if isinstance(datos, dict) else datos
+    """Todas las categorías (activas e inactivas): recorre las páginas de svc-tienda."""
+    lista = []
+    for pagina in range(1, MAX_PAGINAS_CATEGORIAS + 1):
+        datos = con_sesion(request, "tienda", "GET", "categorias/", params={"page": pagina})
+        if not isinstance(datos, dict):
+            return datos
+        lista += datos.get("results", [])
+        if not datos.get("next"):
+            break
+    return lista
 
 
 def categoria(request: HttpRequest, slug: str) -> dict:
