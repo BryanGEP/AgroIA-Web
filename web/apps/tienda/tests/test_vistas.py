@@ -351,3 +351,88 @@ def test_el_contador_se_calcula_al_iniciar_sesion(client, servicios):
     client.post("/iniciar-sesion/", {"email": "a@b.mx", "password": "x"})
 
     assert client.session["carrito_cantidad"] == 3
+
+
+def test_carrito_con_tienda_caida(client, servicios, con_sesion):
+    con_sesion()
+    servicios.responder(
+        "GET",
+        "svc-tienda",
+        "/api/v1/carrito/",
+        lambda request: (_ for _ in ()).throw(httpx.ConnectError("Conexión rechazada")),
+    )
+    respuesta = client.get("/carrito/")
+    assert respuesta.status_code == 503
+    assert any(t.name == "tienda/no_disponible.html" for t in respuesta.templates)
+
+
+def test_mis_pedidos_con_tienda_caida(client, servicios, con_sesion):
+    con_sesion()
+    servicios.responder(
+        "GET",
+        "svc-tienda",
+        "/api/v1/pedidos/",
+        lambda request: (_ for _ in ()).throw(httpx.ConnectError("Conexión rechazada")),
+    )
+    respuesta = client.get("/mis-pedidos/")
+    assert respuesta.status_code == 503
+    assert any(t.name == "tienda/no_disponible.html" for t in respuesta.templates)
+
+
+def test_checkout_con_tienda_caida(client, servicios, con_sesion):
+    con_sesion()
+    con_carrito(servicios)
+    con_direcciones(servicios)
+    servicios.responder(
+        "POST",
+        "svc-tienda",
+        "/api/v1/pedidos/",
+        lambda request: (_ for _ in ()).throw(httpx.ConnectError("Conexión rechazada")),
+    )
+    respuesta = client.post("/checkout/", {"direccion": "7", "metodo_pago": "tarjeta"})
+    assert respuesta.status_code == 503
+    # Verificamos que se muestre el mensaje de error de la tienda no disponible
+    assert (
+        "La tienda no está disponible" in respuesta.content.decode()
+        or "no_disponible" in respuesta.content.decode()
+    )
+
+
+def test_pagar_pedido_ya_pagado_muestra_el_error(client, servicios, con_sesion):
+    con_sesion()
+    servicios.responder(
+        "GET", "svc-tienda", "/api/v1/pedidos/12/", httpx.Response(200, json=PEDIDO)
+    )
+    servicios.responder(
+        "POST",
+        "svc-tienda",
+        "/api/v1/pedidos/12/pagar/",
+        error(409, "transicion_invalida", "El pedido ya está pagado."),
+    )
+    respuesta = client.post("/mis-pedidos/12/pagar/", follow=True)
+    assert respuesta.status_code == 200
+    assert "El pedido ya está pagado." in respuesta.content.decode()
+
+
+def test_mis_pedidos_paginacion(client, servicios, con_sesion):
+    con_sesion()
+    con_carrito(servicios)
+
+    # Simulamos cualquier petición a /api/v1/pedidos/ (sin importar la página)
+    servicios.responder(
+        "GET",
+        "svc-tienda",
+        "/api/v1/pedidos/",
+        httpx.Response(
+            200, json={"count": 15, "next": "p2", "previous": None, "results": [PEDIDO]}
+        ),
+    )
+
+    # Página 2: debería cargar correctamente
+    respuesta_pagina_2 = client.get("/mis-pedidos/?page=2")
+    assert respuesta_pagina_2.status_code == 200
+    assert "Pedido #12" in respuesta_pagina_2.content.decode()
+
+    # Página 99: como no existe (o no está en la simulación), redirige
+    respuesta_pagina_99 = client.get("/mis-pedidos/?page=99")
+    assert respuesta_pagina_99.status_code == 200
