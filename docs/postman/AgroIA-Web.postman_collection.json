@@ -4655,7 +4655,7 @@
                     ""
                   ]
                 },
-                "description": "multipart/form-data, solo la foto (JPG o PNG, máx. 5 MB). Se guarda y se manda al worker de svc-ia por eventos (diagnostico_solicitado). Sin modelo de visión termina en fallido con modelo_no_disponible.",
+                "description": "multipart/form-data, solo la foto (JPG o PNG, máx. 5 MB). Se guarda y se manda al worker de svc-ia por eventos (diagnostico_solicitado). Lo clasifica el modelo de visión: termina en listo (o en fallido con modelo_no_disponible si svc-ia no tiene el modelo).",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -5854,7 +5854,7 @@
           "name": "Diagnóstico",
           "item": [
             {
-              "name": "Diagnosticar imagen → 503 (sin modelo)",
+              "name": "Diagnosticar imagen → 200",
               "request": {
                 "method": "POST",
                 "header": [],
@@ -5868,7 +5868,7 @@
                     ""
                   ]
                 },
-                "description": "El modelo de visión se integra en una entrega posterior: responde 503 modelo_no_disponible.",
+                "description": "Clasifica la foto con el modelo de visión (aguacate-vgg16-v1). 400 si no es JPG o PNG, pesa más de 5 MB o no se puede leer; 503 modelo_no_disponible si svc-ia no tiene el modelo.",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -5897,11 +5897,16 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Responde 503\", () => pm.response.to.have.status(503));",
-                      "pm.test(\"Formato común de error\", () => {",
+                      "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Resultado del modelo de visión\", () => {",
                       "    const cuerpo = pm.response.json();",
-                      "    pm.expect(cuerpo).to.have.property(\"error\").that.is.a(\"string\");",
-                      "    pm.expect(cuerpo).to.have.property(\"detalle\").that.is.a(\"string\");",
+                      "    pm.expect(cuerpo.estado).to.eql(\"listo\");",
+                      "    pm.expect([\"sano\", \"rona\", \"antracnosis\"]).to.include(cuerpo.clase);",
+                      "    pm.expect(Object.keys(cuerpo.probabilidades).sort()).to.eql([\"antracnosis\", \"rona\", \"sano\"]);",
+                      "    const suma = Object.values(cuerpo.probabilidades).reduce((a, b) => a + b, 0);",
+                      "    pm.expect(suma).to.be.closeTo(1, 0.0001);",
+                      "    pm.expect(cuerpo.confianza).to.eql(cuerpo.probabilidades[cuerpo.clase]);",
+                      "    pm.expect(cuerpo.modelo_version).to.eql(\"aguacate-vgg16-v1\");",
                       "});"
                     ]
                   }
@@ -5909,7 +5914,7 @@
               ]
             }
           ],
-          "description": "Clasificación de imágenes de aguacate. En la Entrega 2 no hay modelo de visión: después de validar la imagen responde 503 `modelo_no_disponible`."
+          "description": "Clasificación de imágenes de aguacate con el modelo de visión `aguacate-vgg16-v1` (VGG16 en ONNX). Después de validar la imagen responde 200 con la clase, la confianza y las probabilidades; 503 `modelo_no_disponible` si svc-ia no tiene el modelo."
         }
       ]
     },
@@ -6652,7 +6657,7 @@
           ]
         },
         {
-          "name": "Diagnóstico sin modelo → 503 (gateway)",
+          "name": "Diagnóstico → 200 (gateway)",
           "request": {
             "method": "POST",
             "header": [],
@@ -6668,7 +6673,7 @@
                 ""
               ]
             },
-            "description": "Mientras no haya modelo de visión, svc-ia responde 503 `modelo_no_disponible`; la pantalla muestra «El diagnóstico por imagen estará disponible pronto».",
+            "description": "El proxy del gateway reenvía la foto a svc-ia, que la clasifica con el modelo de visión. Si svc-ia no tiene el modelo responde 503 `modelo_no_disponible` y la pantalla muestra «El diagnóstico por imagen estará disponible pronto».",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -6696,8 +6701,17 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Responde 503\", () => pm.response.to.have.status(503));",
-                  "pm.test(\"modelo_no_disponible\", () => pm.expect(pm.response.json().error).to.eql(\"modelo_no_disponible\"));"
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Resultado del modelo de visión\", () => {",
+                  "    const cuerpo = pm.response.json();",
+                  "    pm.expect(cuerpo.estado).to.eql(\"listo\");",
+                  "    pm.expect([\"sano\", \"rona\", \"antracnosis\"]).to.include(cuerpo.clase);",
+                  "    pm.expect(Object.keys(cuerpo.probabilidades).sort()).to.eql([\"antracnosis\", \"rona\", \"sano\"]);",
+                  "    const suma = Object.values(cuerpo.probabilidades).reduce((a, b) => a + b, 0);",
+                  "    pm.expect(suma).to.be.closeTo(1, 0.0001);",
+                  "    pm.expect(cuerpo.confianza).to.eql(cuerpo.probabilidades[cuerpo.clase]);",
+                  "    pm.expect(cuerpo.modelo_version).to.eql(\"aguacate-vgg16-v1\");",
+                  "});"
                 ]
               }
             }

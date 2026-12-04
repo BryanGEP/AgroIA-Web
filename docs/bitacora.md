@@ -196,3 +196,18 @@ Se cargará a Jira como evidencia de los dailies de cada sprint.
 - Release v4.0 y, después, la Entrega 5 (despliegue en Cloud Run y CI/CD).
 
 **Bloqueos:** Ninguno.
+
+
+## 2026-12-04
+
+**Qué se hizo:**
+- BK-19, modelo de visión (partes 1 y 2 de 3). El modelo VGG16 entrenado en Keras se convirtió a ONNX con tf2onnx y se cuantizó a int8: pasó de 57.7 MB a 14.5 MB y va en git. Keras y ONNX en float32 difieren menos de 1e-6.
+- Evaluación con las 399 fotos de prueba del notebook, sacadas con la misma división del entrenamiento (la comprueba el reporte del notebook): exactitud 0.917; recall 0.93 antracnosis, 0.89 sano y 0.95 roña. Cumple el criterio (exactitud ≥ 0.85, recall ≥ 0.80).
+- svc-ia sirve el modelo con onnxruntime en CPU, sin TensorFlow: verifica el sha256, carga una sola sesión por proceso, preprocesa como en el entrenamiento y gira la foto según su EXIF. Una imagen que no se puede leer da 400 en el endpoint y `clasificador_fallo` al momento en el worker.
+- Diagnóstico de punta a punta por el gateway: el resultado guardado en svc-contenido coincide con el de `evaluar.py`. 110 pruebas de svc-ia en verde.
+- Dependencias nuevas en svc-ia: onnxruntime, numpy y Pillow.
+
+**Qué sigue:**
+- Parte 3 de BK-19: actualizar la documentación (definición técnica, eventos, Postman, README) que todavía dice que no hay modelo.
+
+**Bloqueos:** Ninguno.
