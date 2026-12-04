@@ -244,13 +244,13 @@ Todo funciona: fase 1 (`usuario_registrado`), fase 2 (eventos de negocio y corre
 ### Diagnóstico por imagen
 
 1. **web → svc-contenido** `POST /api/v1/diagnosticos/solicitar/` con la foto (JPG o PNG, máx. 5 MB, firma comprobada). svc-contenido la guarda con `default_storage`, crea el diagnóstico `pendiente` y deja una **copia temporal de la foto en Redis**, `agroia:ia:imagen:<solicitud_id>`, que vence a los `IA_SOLICITUD_VENCE_SEGUNDOS`. Publica `diagnostico_solicitado` solo con ids y responde **202**.
-2. **svc-ia-worker** lee la copia, comprueba la firma y clasifica. Hoy no hay modelo: publica `diagnostico_fallido` con `modelo_no_disponible`. **Borra la copia en cuanto la procesa**, con resultado o con error.
+2. **svc-ia-worker** lee la copia, comprueba la firma y clasifica con el modelo de visión (`aguacate-vgg16-v1`, cargado al arrancar). Publica `diagnostico_generado`, o `diagnostico_fallido` con `modelo_no_disponible` (el modelo no está o su sha256 no coincide) o `clasificador_fallo` (la imagen no se puede leer, sin reintentar; o el modelo falla tras los reintentos). **Borra la copia en cuanto la procesa**, con resultado o con error.
 3. **svc-contenido-eventos** guarda el resultado, o marca `fallido` y **borra la foto guardada** (no tiene sentido conservarla sin diagnóstico).
 4. La pantalla consulta `GET /api/v1/diagnosticos/<id>/` con el mismo polling. El historial solo lista los diagnósticos `listo`.
 
 ¿Por qué una copia en Redis y no la ruta del archivo? svc-ia no comparte almacenamiento con svc-contenido (cada servicio es dueño de lo suyo) y en la Entrega 5 el almacenamiento pasa a Cloud Storage. La copia evita darle a svc-ia acceso al almacenamiento de svc-contenido.
 
-**Clasificador de prueba.** Para probar el flujo completo sin modelo: `IA_CLASIFICADOR_PRUEBA=1`, que **solo se acepta con `DEBUG=True`** (svc-ia no arranca si no). Reparte las probabilidades a partir del hash de la imagen, siempre igual para la misma foto, y marca `modelo_version: "prueba-no-es-un-modelo"`. svc-contenido devuelve `es_prueba: true` y la pantalla muestra «Resultado de prueba: no es un diagnóstico real». Nunca se presenta un resultado inventado como real.
+**Clasificador de prueba.** Para probar el flujo completo sin el modelo de visión: `IA_CLASIFICADOR_PRUEBA=1`, que **solo se acepta con `DEBUG=True`** (svc-ia no arranca si no). Reparte las probabilidades a partir del hash de la imagen, siempre igual para la misma foto, y marca `modelo_version: "prueba-no-es-un-modelo"`. svc-contenido devuelve `es_prueba: true` y la pantalla muestra «Resultado de prueba: no es un diagnóstico real». Nunca se presenta un resultado inventado como real.
 
 ### Endpoints síncronos de svc-ia
 

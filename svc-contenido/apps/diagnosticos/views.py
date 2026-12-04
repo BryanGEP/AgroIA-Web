@@ -120,7 +120,7 @@ class DiagnosticoViewSet(viewsets.GenericViewSet):
             "copia temporal de la imagen en Redis (vence con la solicitud) y publica "
             "`diagnostico_solicitado`, que lleva solo los ids. Responde 202 de inmediato; el "
             "estado se consulta en `GET /diagnosticos/<id>/`. Si el worker de svc-ia no puede "
-            "clasificar (hoy, `modelo_no_disponible`), queda `fallido` y se borra la foto."
+            "clasificar (por ejemplo, `modelo_no_disponible`), queda `fallido` y se borra la foto."
         ),
         request={"multipart/form-data": SolicitarDiagnosticoSerializer},
         responses={

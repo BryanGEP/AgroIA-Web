@@ -241,6 +241,8 @@ services:
       # svc-ia no llama al LLM: traduce el contrato y llama al contenedor agente.
       URL_AGENTE: ${URL_AGENTE:-http://agente:8000}
       AGENTE_TIMEOUT: ${AGENTE_TIMEOUT:-45}
+      # Modelo de visión (.onnx con su .json al lado), relativo a /app.
+      IA_MODELO_VISION: ${IA_MODELO_VISION:-modelos/vision-v1.onnx}
       <<: *eventos-env
       # En Windows los cambios de archivos montados no generan eventos dentro del
       # contenedor; uvicorn --reload necesita revisar por sondeo.
@@ -279,6 +281,7 @@ services:
       IA_WORKER_HILOS: ${IA_WORKER_HILOS:-2}
       # Solo en desarrollo (exige DEBUG=True): resultados de diagnóstico de prueba.
       IA_CLASIFICADOR_PRUEBA: ${IA_CLASIFICADOR_PRUEBA:-False}
+      IA_MODELO_VISION: ${IA_MODELO_VISION:-modelos/vision-v1.onnx}
       <<: *eventos-env
     secrets:
       - source: jwt_publica

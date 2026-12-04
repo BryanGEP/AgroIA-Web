@@ -32,6 +32,18 @@ os.environ["JWT_PUBLIC_KEY_PATH"] = str(_RUTA)
 os.environ["URL_AGENTE"] = "http://agente-de-prueba:8000"
 os.environ["AGENTE_TIMEOUT"] = "45"
 os.environ["JWT_ISSUER"] = "agroia-usuarios"
+# Las pruebas nunca cargan el modelo real: las de app.vision usan una sesión falsa.
+os.environ["IA_MODELO_VISION"] = str(_RUTA.parent / "no-existe.onnx")
+
+
+@pytest.fixture(autouse=True)
+def _sin_modelo_cargado():
+    """Cada prueba empieza sin el clasificador ONNX en caché."""
+    from app.vision import olvidar_clasificador
+
+    olvidar_clasificador()
+    yield
+    olvidar_clasificador()
 
 
 @pytest.fixture

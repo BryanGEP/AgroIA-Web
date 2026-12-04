@@ -32,10 +32,11 @@ usuario_registrado (svc-usuarios -> Redis -> svc-contenido-eventos -> bitácora)
     pasen 90 s sin llamadas al agente (límite por minuto de Groq). Se atienden de N en
     N (N = IA_WORKER_HILOS del worker que corre, 2 por defecto) y ninguna tiene entregas
     de más (el reclamo no tomó ninguna en curso).
-11. Diagnóstico: sin modelo `modelo_no_disponible` y sin foto guardada; con el
-    clasificador de prueba (recrea svc-ia-worker con IA_CLASIFICADOR_PRUEBA=1 y
-    DEBUG=True, y lo devuelve al terminar), un resultado marcado `es_prueba`; ninguna
-    copia de la imagen queda en Redis.
+11. Diagnóstico: con el modelo de visión, `listo` con la `modelo_version` de
+    svc-ia/modelos/vision-v1.json, las tres probabilidades sumando 1, la confianza de la
+    clase elegida, sin `es_prueba` y con la foto guardada; con el clasificador de prueba
+    (recrea svc-ia-worker con IA_CLASIFICADOR_PRUEBA=1 y DEBUG=True, y lo devuelve al
+    terminar), un resultado marcado `es_prueba`; ninguna copia de la imagen queda en Redis.
 
 Uso, desde la raíz con el venv activo (unos 3 minutos; el paso 4 espera los 5 reintentos
 reales con espera creciente; el 7 recrea svc-usuarios-eventos con otro servidor de
@@ -759,12 +760,23 @@ def copias_de_imagen() -> int:
 
 
 def ia_diagnostico(cliente: dict) -> None:
-    titulo("11. Diagnóstico asíncrono: sin modelo y con el clasificador de prueba")
+    titulo("11. Diagnóstico asíncrono: con el modelo de visión y con el clasificador de prueba")
+    version = json.loads((RAIZ / "svc-ia" / "modelos" / "vision-v1.json").read_text(
+        encoding="utf-8"))["modelo_version"]  # fmt: skip
     d = diagnostico_ia(cliente)
-    paso("Sin modelo: fallido con modelo_no_disponible",
-         d.get("estado") == "fallido" and d.get("codigo") == "modelo_no_disponible",
-         f"estado {d.get('estado')}, código {d.get('codigo')}")  # fmt: skip
-    paso("Sin modelo no queda la foto", d.get("imagen_url") is None)
+    probabilidades = d.get("probabilidades") or {}
+    paso(f"Con el modelo: listo con {version}",
+         d.get("estado") == "listo" and d.get("modelo_version") == version
+         and d.get("es_prueba") is False,
+         f"estado {d.get('estado')}, código {d.get('codigo')}, "
+         f"modelo {d.get('modelo_version')}")  # fmt: skip
+    paso("Clase, probabilidades y confianza coherentes",
+         d.get("clase") in ("sano", "rona", "antracnosis")
+         and set(probabilidades) == {"sano", "rona", "antracnosis"}
+         and abs(sum(probabilidades.values()) - 1) < 0.0001
+         and d.get("confianza") == probabilidades.get(d.get("clase")),
+         f"clase {d.get('clase')}, confianza {d.get('confianza')}")  # fmt: skip
+    paso("Con resultado se conserva la foto", d.get("imagen_url") is not None)
     paso("No quedan copias de la imagen en Redis", copias_de_imagen() == 0)
     print("  recreo svc-ia-worker con IA_CLASIFICADOR_PRUEBA=1 y DEBUG=True")
     desde = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")

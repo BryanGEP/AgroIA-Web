@@ -12,7 +12,7 @@ Proyecto académico (Ingeniería en Sistemas Computacionales — TecNM Jiquilpan
 | `svc-usuarios/` | Identidad: registro, login con JWT, renovación, verificación de correo, recuperación de contraseña, roles, perfil y direcciones. | PostgreSQL `usuarios_db` | 8001 | [README](svc-usuarios/README.md) |
 | `svc-tienda/` | Categorías, productos, stock, carrito y pedidos (pago simulado). | PostgreSQL `tienda_db` | 8002 | [README](svc-tienda/README.md) |
 | `svc-contenido/` | Conversaciones con el agente, historial de diagnósticos y bitácora. | MongoDB `contenido` | 8003 | [README](svc-contenido/README.md) |
-| `svc-ia/` | Adaptador en FastAPI: traduce las preguntas al contenedor `agente` y clasifica imágenes (sano, roña o antracnosis; el modelo llega en una entrega posterior). | ninguna | 8004 | [README](svc-ia/README.md) |
+| `svc-ia/` | Adaptador en FastAPI: traduce las preguntas al contenedor `agente` y clasifica imágenes (sano, roña o antracnosis) con el modelo de visión `aguacate-vgg16-v1` en ONNX. | ninguna | 8004 | [README](svc-ia/README.md) |
 | `comun/` | Paquete `agroia_comun`: autenticación JWT, permisos y formato de errores para los servicios Django, y la librería de eventos con Redis Streams (sin Django; también la usa svc-ia). | — | — | [README](comun/README.md) |
 | `infra/` | `postgres/init.sql` (bases y usuarios), `generar_llaves.py` (llaves JWT), `emitir_token.py` (tokens solo para pruebas), `matriz_seguridad.py` ([matriz de accesos](#matriz-de-accesos)) y `prueba_eventos.py` ([prueba de los eventos](#eventos-entre-servicios)). | — | — | — |
 | `docs/` | Definición técnica, requerimientos y entregables. | — | — | ver [Documentación](#documentación) |
@@ -160,7 +160,7 @@ Desde la Entrega 4 los servicios se avisan por **eventos con Redis Streams** (ba
 - **Bitácora:** los eventos de cuenta (registro, verificación, cambio de rol y de contraseña, cierre de sesiones) y de pedidos (creado y cada cambio de estado, también el pago) llegan a la bitácora de svc-contenido por el contenedor `svc-contenido-eventos`.
 - **Correos:** se envían en segundo plano por `svc-usuarios-eventos`, que genera el token de cada enlace al enviar.
 - **Límite de preguntas por usuario:** preguntar, reintentar y solicitar un diagnóstico comparten `IA_SOLICITUDES_POR_MINUTO` (10) e `IA_SOLICITUDES_POR_HORA` (30) por usuario; al pasarse, 429 `demasiados_intentos` y la pantalla dice «Hiciste muchas preguntas seguidas». Los GET del polling no cuentan. El límite de tokens del LLM es de toda la aplicación: así un solo usuario no lo agota.
-- **IA asíncrona:** el chat y el diagnóstico piden la respuesta a svc-contenido (202), `svc-ia-worker` la genera y `svc-contenido-eventos` la guarda; la pantalla consulta el estado con HTMX. Para probar el diagnóstico sin modelo hay un clasificador de prueba (`IA_CLASIFICADOR_PRUEBA=1`, solo con `DJANGO_DEBUG=True`), cuyos resultados se marcan «Resultado de prueba: no es un diagnóstico real».
+- **IA asíncrona:** el chat y el diagnóstico piden la respuesta a svc-contenido (202), `svc-ia-worker` la genera y `svc-contenido-eventos` la guarda; la pantalla consulta el estado con HTMX. El diagnóstico usa el modelo de visión `aguacate-vgg16-v1` (VGG16 en ONNX, servido con onnxruntime; ver [`svc-ia/entrenamiento/README.md`](svc-ia/entrenamiento/README.md)). Para probar el flujo sin él hay un clasificador de prueba (`IA_CLASIFICADOR_PRUEBA=1`, solo con `DJANGO_DEBUG=True`), cuyos resultados se marcan «Resultado de prueba: no es un diagnóstico real».
 
 Cada petición lleva un `X-Correlacion-Id` que el gateway reenvía a los servicios; la bitácora se puede filtrar por correlación y por usuario (`GET /api/contenido/bitacora/?correlacion_id=…`). El catálogo completo, el sobre común, los reintentos, el stream de fallidos y el diagrama están en [`docs/eventos.md`](docs/eventos.md).
 
@@ -193,7 +193,7 @@ docker compose logs -f svc-contenido-eventos svc-usuarios-eventos svc-ia-worker
 8. una pregunta a AgroIA por eventos con el agente real, con su correlación en web, svc-contenido, svc-ia-worker y svc-contenido-eventos;
 9. con el agente detenido, los 2 reintentos y la fallida, y «Reintentar» cuando vuelve;
 10. 5 preguntas a la vez, con sus tiempos;
-11. el diagnóstico sin modelo y con el clasificador de prueba.
+11. el diagnóstico con el modelo de visión (`listo`, con su `modelo_version`) y con el clasificador de prueba.
 
 Imprime cada comprobación con `[ok]` o `[FALLA]` y sirve como evidencia del entregable. Tarda unos 5 minutos porque espera los reintentos reales, y los pasos 8 a 10 gastan tokens de Groq. Necesita `docker` en el PATH y las cuentas demo. Al empezar corre `reiniciar_limites` y al terminar borra lo que creó con `limpiar_datos_prueba`.
 

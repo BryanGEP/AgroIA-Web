@@ -9,8 +9,10 @@ formarse en fila. Son 2 y no más porque la llave gratuita de Groq rechaza llama
 
 - `ia_pregunta_solicitada` → llama al agente → publica `ia_respuesta_generada` o
   `ia_respuesta_fallida` (con el código).
-- `diagnostico_solicitado` → lee la copia temporal de la imagen en Redis → clasifica →
-  publica `diagnostico_generado` o `diagnostico_fallido` (hoy `modelo_no_disponible`).
+- `diagnostico_solicitado` → lee la copia temporal de la imagen en Redis → clasifica con
+  el modelo de visión → publica `diagnostico_generado` o `diagnostico_fallido` (con el
+  código: `modelo_no_disponible` si no hay modelo, `clasificador_fallo` si la imagen no se
+  puede leer, sin reintentar, o si el modelo falla tras los reintentos).
 
 Errores que vale la pena reintentar (tiempo agotado, sin conexión, 5xx, 429): el manejador
 lanza el error y la librería reintenta con la política del stream (2 reintentos, espera de
@@ -37,7 +39,7 @@ from agroia_comun.eventos.consumidor import Ocupado, correr_en_hilos
 from agroia_comun.eventos.registro import registrar
 from app.agente import AgenteNoDisponible, ClienteAgente
 from app.config import settings, validar
-from app.vision import obtener_clasificador
+from app.vision import ImagenIlegible, obtener_clasificador
 
 GRUPO = "svc-ia"
 ORIGEN = "svc-ia"
@@ -166,6 +168,12 @@ def diagnosticar(sobre: Sobre) -> None:
         return
     try:
         resultado = clasificador.clasificar(imagen)
+    except ImagenIlegible:
+        # Reintentar no la arregla: se avisa al momento.
+        registrar("diagnostico_imagen_ilegible", logging.WARNING, solicitud_id=solicitud_id,
+                  correlacion_id=sobre.correlacion_id)  # fmt: skip
+        _fallido(sobre, "clasificador_fallo")
+        return
     except Exception:
         _soltar(solicitud_id)
         raise
@@ -201,11 +209,14 @@ def fabricar(sufijo: str) -> Consumidor:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
     validar(settings)
+    # El modelo se carga al arrancar, no con la primera foto.
+    clasificador = obtener_clasificador()
     registrar(
         "worker_iniciado",
         grupo=GRUPO,
         hilos=settings.ia_worker_hilos,
         clasificador_de_prueba=settings.clasificador_prueba,
+        modelo_vision=clasificador.modelo_version if clasificador else None,
     )
     correr_en_hilos(fabricar, settings.ia_worker_hilos)
 

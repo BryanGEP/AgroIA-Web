@@ -16,7 +16,7 @@ from agroia_comun.eventos.consumidor import Ocupado
 from app import worker
 from app.agente import ClienteAgente
 from app.config import Settings, settings, validar
-from app.vision import ClasificadorDePrueba
+from app.vision import ClasificadorDePrueba, ImagenIlegible, ResultadoClasificacion
 
 PREGUNTA = "¿Qué hago con las manchas negras en mis aguacates de Ziracuaretiro?"
 RESPUESTA = "Parece antracnosis: aplica un fungicida cúprico cada 21 días."
@@ -319,6 +319,50 @@ def test_con_el_clasificador_de_prueba_publica_un_resultado_marcado(redis, monke
     assert datos["modelo_version"] == "prueba-no-es-un-modelo"
     assert abs(sum(datos["probabilidades"].values()) - 1) < 0.001
     assert datos["confianza"] == datos["probabilidades"][datos["clase"]]
+
+
+class ClasificadorQueNoLee:
+    modelo_version = "aguacate-prueba-v1"
+
+    def __init__(self):
+        self.llamadas = 0
+
+    def clasificar(self, imagen: bytes) -> ResultadoClasificacion:
+        self.llamadas += 1
+        raise ImagenIlegible("No se pudo leer la imagen.")
+
+
+def test_una_imagen_que_no_se_lee_publica_clasificador_fallo_sin_reintentar(redis, monkeypatch):
+    clasificador = ClasificadorQueNoLee()
+    monkeypatch.setattr(worker, "obtener_clasificador", lambda: clasificador)
+    sobre = diagnostico(redis)
+
+    worker.diagnosticar(sobre)  # no lanza: la librería no reintenta
+
+    [resultado] = resultados(redis)
+    assert resultado["tipo"] == "diagnostico_fallido"
+    assert resultado["datos"]["codigo"] == "clasificador_fallo"
+    assert clasificador.llamadas == 1
+    solicitud_id = sobre.datos["solicitud_id"]
+    assert conexion.cliente_binario().get(worker.llave_de_imagen(solicitud_id)) is None
+    worker.diagnosticar(sobre)  # la misma solicitud otra vez: ya está hecha
+    assert clasificador.llamadas == 1
+
+
+def test_un_fallo_del_modelo_se_reintenta(redis, monkeypatch):
+    class ClasificadorQueFalla:
+        modelo_version = "aguacate-prueba-v1"
+
+        def clasificar(self, imagen):
+            raise RuntimeError("Salida inesperada del modelo")
+
+    monkeypatch.setattr(worker, "obtener_clasificador", ClasificadorQueFalla)
+    sobre = diagnostico(redis)
+
+    with pytest.raises(RuntimeError):
+        worker.diagnosticar(sobre)
+    assert resultados(redis) == []  # al agotar los reintentos publica clasificador_fallo
+    assert redis.get(worker.llave_de_candado(sobre.datos["solicitud_id"])) is None
 
 
 def test_sin_la_copia_de_la_imagen_publica_imagen_no_disponible(redis):
