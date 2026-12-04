@@ -74,5 +74,21 @@
     </div>
   </article>
 </div>
+
+{% if productos_relacionados %}
+<section aria-labelledby="relacionados" class="mt-16 mb-24 max-w-6xl mx-auto px-4">
+  <h2 id="relacionados" class="mb-6 text-2xl">Productos relacionados</h2>
+  <div class="grid grid-cols-3 gap-4">
+    {% for p in productos_relacionados %}
+      <div class="w-full h-full">
+        {% include "componentes/tarjeta_producto.html" with producto=p %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="h-16 w-full"></div>
+
 {% endwith %}
 {% endblock %}

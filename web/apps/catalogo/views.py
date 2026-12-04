@@ -91,8 +91,25 @@ def detalle(request: HttpRequest, slug: str) -> HttpResponse:
         categorias = cliente.categorias()
     except TiendaNoDisponible:
         categorias = []
+    relacionados = []
+    try:
+        resultados = cliente.productos({"categoria": producto["categoria"]})
+        for p in resultados.get("results", []):
+            if p["slug"] != slug and p.get("stock", 0) > 0:
+                relacionados.append(p)
+            if len(relacionados) == 3:
+                break
+    except Exception:
+        relacionados = []
+
     return render(
-        request, "catalogo/detalle.html", {"producto": producto, "categorias": categorias}
+        request,
+        "catalogo/detalle.html",
+        {
+            "producto": producto,
+            "categorias": categorias,
+            "productos_relacionados": relacionados,
+        },
     )
 
 
