@@ -1,10 +1,30 @@
+from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from drf_spectacular.utils import OpenApiExample, extend_schema_serializer
 from rest_framework import serializers
 
+from apps.usuarios import servicios
 from apps.usuarios.managers import normalizar_email
 from apps.usuarios.models import Direccion, Usuario
+
+
+class AvisoDePrivacidadMixin(serializers.Serializer):
+    """Campos de solo lectura sobre el aviso de privacidad, en el login y en el perfil: el
+    gateway sabe al iniciar sesión si debe pedir que se acepte la versión vigente."""
+
+    version_privacidad_vigente = serializers.SerializerMethodField(
+        help_text="Versión vigente del aviso de privacidad (VERSION_AVISO_PRIVACIDAD)."
+    )
+    debe_aceptar_privacidad = serializers.SerializerMethodField(
+        help_text="true si la versión que aceptó el usuario no es la vigente."
+    )
+
+    def get_version_privacidad_vigente(self, usuario) -> str:
+        return settings.VERSION_AVISO_PRIVACIDAD
+
+    def get_debe_aceptar_privacidad(self, usuario) -> bool:
+        return servicios.debe_aceptar_privacidad(usuario)
 
 
 @extend_schema_serializer(
@@ -114,13 +134,15 @@ class RegistroRespuestaSerializer(serializers.Serializer):
                 "tiene_2fa": False,
                 "acepto_privacidad_en": "2026-11-18T22:50:07-06:00",
                 "version_privacidad": "2026-11",
+                "version_privacidad_vigente": "2026-11",
+                "debe_aceptar_privacidad": False,
                 "date_joined": "2026-11-18T22:50:07-06:00",
             },
             response_only=True,
         ),
     ]
 )
-class PerfilSerializer(serializers.ModelSerializer):
+class PerfilSerializer(AvisoDePrivacidadMixin, serializers.ModelSerializer):
     """Solo se editan nombre, apellidos y teléfono; lo demás es de solo lectura."""
 
     class Meta:
@@ -136,6 +158,8 @@ class PerfilSerializer(serializers.ModelSerializer):
             "tiene_2fa",
             "acepto_privacidad_en",
             "version_privacidad",
+            "version_privacidad_vigente",
+            "debe_aceptar_privacidad",
             "date_joined",
         ]
         read_only_fields = [
@@ -269,11 +293,14 @@ class LoginSerializer(serializers.Serializer):
     password = _password(max_length=128)
 
 
-class UsuarioDelLoginSerializer(serializers.Serializer):
+class UsuarioDelLoginSerializer(AvisoDePrivacidadMixin, serializers.Serializer):
     id = serializers.UUIDField()
     nombre = serializers.CharField()
     rol = serializers.CharField()
     email_verificado = serializers.BooleanField()
+    version_privacidad = serializers.CharField(
+        help_text="Versión del aviso que aceptó el usuario; vacía si nunca aceptó uno."
+    )
 
 
 @extend_schema_serializer(
@@ -288,6 +315,9 @@ class UsuarioDelLoginSerializer(serializers.Serializer):
                     "nombre": "María",
                     "rol": "cliente",
                     "email_verificado": True,
+                    "version_privacidad": "2026-10",
+                    "version_privacidad_vigente": "2026-11",
+                    "debe_aceptar_privacidad": True,
                 },
             },
             response_only=True,
