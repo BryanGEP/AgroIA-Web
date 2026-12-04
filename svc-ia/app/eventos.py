@@ -45,7 +45,9 @@ def ip_cliente(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
-def registrar_evento(evento: str, request: Request | None = None, **datos) -> None:
+def registrar_evento(
+    evento: str, request: Request | None = None, nivel: int = logging.INFO, **datos
+) -> None:
     registro = {
         "evento": evento,
         "fecha": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -61,4 +63,4 @@ def registrar_evento(evento: str, request: Request | None = None, **datos) -> No
             if not any(palabra in llave.lower() for palabra in CLAVES_SENSIBLES)
         }
     )
-    logger.info(json.dumps(registro, ensure_ascii=False, default=str))
+    logger.log(nivel, json.dumps(registro, ensure_ascii=False, default=str))

@@ -1,9 +1,9 @@
-"""POST /diagnostico/: validación de la imagen y 503 mientras no haya modelo de visión."""
+"""POST /diagnostico/: validación de la imagen, 503 sin modelo de visión y 400 si no se lee."""
 
 import pytest
 
 from app.main import TAMANO_MAXIMO_IMAGEN, app
-from app.vision import ResultadoClasificacion, obtener_clasificador
+from app.vision import ImagenIlegible, ResultadoClasificacion, obtener_clasificador
 
 URL = "/diagnostico/"
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
@@ -37,12 +37,29 @@ def test_sin_modelo_responde_503(cliente_http, como_cliente):
     assert respuesta.status_code == 503
     assert respuesta.json() == {
         "error": "modelo_no_disponible",
-        "detalle": "El modelo de diagnóstico se integrará en una entrega posterior.",
+        "detalle": "El modelo de diagnóstico no está disponible en este momento.",
     }
 
 
-def test_hoy_no_hay_clasificador_configurado():
+def test_sin_el_archivo_del_modelo_no_hay_clasificador():
+    # conftest apunta IA_MODELO_VISION a un archivo que no existe.
     assert obtener_clasificador() is None
+
+
+class ClasificadorQueNoLee:
+    modelo_version = "prueba-1"
+
+    def clasificar(self, imagen: bytes) -> ResultadoClasificacion:
+        raise ImagenIlegible("No se pudo leer la imagen.")
+
+
+def test_una_imagen_que_no_se_puede_leer_400(cliente_http, como_cliente):
+    app.dependency_overrides[obtener_clasificador] = ClasificadorQueNoLee
+
+    respuesta = subir(cliente_http, como_cliente)
+
+    assert respuesta.status_code == 400
+    assert respuesta.json()["campos"]["imagen"] == ["No se pudo leer la imagen."]
 
 
 def test_con_clasificador_devuelve_el_formato_del_contrato(cliente_http, como_cliente):

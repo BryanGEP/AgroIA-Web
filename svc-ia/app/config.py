@@ -39,6 +39,10 @@ class Settings:
     clasificador_prueba: bool = field(
         default_factory=lambda: _booleano(os.getenv("IA_CLASIFICADOR_PRUEBA", "False"))
     )
+    # Modelo de visión (.onnx, con su .json al lado). Relativa: desde svc-ia/ (/app).
+    modelo_vision: str = field(
+        default_factory=lambda: os.getenv("IA_MODELO_VISION", "") or "modelos/vision-v1.onnx"
+    )
 
 
 settings = Settings()
