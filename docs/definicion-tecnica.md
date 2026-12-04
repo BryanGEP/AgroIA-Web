@@ -1,6 +1,6 @@
 # AgroIA-Web · Definición técnica
 
-Aprobada el 22 de octubre de 2026 · actualizada el 22 de noviembre de 2026 (Entrega 4: eventos de negocio)
+Aprobada el 22 de octubre de 2026 · actualizada el 3 de diciembre de 2026 (Entrega 5: qué puede hacer quien no acepta el aviso de privacidad vigente)
 
 ## Stack decidido
 
@@ -498,7 +498,7 @@ La fase 0 la hace una sola persona porque todo depende de ella. Después, las fa
 9. **Entrega 5 · Despliegue.** Solo se publica `web` (los puertos 8001 a 8005 y los de las bases quedan para desarrollo). Además de Cloud Storage para las imágenes, quedan pendientes de la revisión de seguridad de la Entrega 3: contenedores que no corran como root; gunicorn (Django) y uvicorn sin `--reload` (svc-ia) en lugar de los servidores de desarrollo; contraseña y TLS en Redis y MongoDB; opciones de HTTPS y cookies seguras (`SECURE_HSTS_SECONDS`, `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, que hoy reporta `check --deploy`), y SMTP real para los correos (con `DJANGO_DEBUG=False` svc-usuarios ya no arranca con el backend de consola). **Volver a aceptar el aviso de privacidad** (pendiente desde la fase 1; el aviso subió a la versión 2026-11 en la Entrega 4 y hoy la versión solo se guarda al registrarse, así que los usuarios existentes conservan la 2026-10 sin que se les pida aceptar la nueva):
    - **svc-usuarios:** que la versión aceptada por el usuario llegue al gateway (en la respuesta del login o en el perfil), y un endpoint para aceptar la vigente que guarde la versión y la fecha, con sus pruebas, Postman y la matriz.
    - **web:** al iniciar sesión, si la versión del usuario no es la vigente, una pantalla «Actualizamos el aviso de privacidad» con el resumen del cambio, el enlace al historial y «Aceptar», y un middleware que lleve ahí al usuario mientras no la acepte.
-   - **Decidir qué pasa si no la acepta** (por ejemplo, solo puede cerrar sesión o pedir la cancelación de su cuenta).
+   - **Qué pasa si no la acepta:** decidido el 3 de diciembre de 2026 (fila «Aviso de privacidad no aceptado» en [Decisiones tomadas](#decisiones-tomadas)).
    - **`cargar_usuarios_demo`:** que guarde la versión vigente en las cuentas demo (hoy quedan sin versión).
 
 ## Decisiones tomadas
@@ -516,3 +516,4 @@ El equipo aprobó estas decisiones el 22 de octubre de 2026. En el documento de 
 | Roles | Solo `cliente` y `administrador` | No hay funciones que requieran otro rol; agregar uno después es una migración pequeña |
 | Commits y push | Siempre manuales, por cada integrante | Claude Code no ejecuta `git commit` ni `git push` en este proyecto |
 | Bróker de eventos (Entrega 4, 22 de noviembre de 2026) | Redis Streams con un grupo de consumidores por servicio; librería propia en `comun` para reintentos, fallidos, idempotencia y reproceso; svc-ia instala solo el núcleo de `comun` (sin Django) | No pierde eventos si un consumidor está caído, confirma cada uno y permite que varios servicios escuchen el mismo evento, sin dependencias nuevas. Pub/sub pierde mensajes; Celery y RQ son colas de tareas para un solo destinatario. Comparación completa en [`eventos.md`](eventos.md) |
+| Aviso de privacidad no aceptado (Entrega 5, 3 de diciembre de 2026, responsable: Isis) | Mientras no acepte la versión vigente, el usuario solo puede ver el aviso, aceptarlo, cerrar sesión, descargar sus datos y pedir la cancelación de su cuenta (estas dos llegan con BK-67). Cualquier otra página lo lleva a la pantalla «Actualizamos el aviso de privacidad» (BK-13). Rutas del gateway que quedan libres: `/aviso-de-privacidad/`, la pantalla de aceptación de BK-13, `/cerrar-sesion/`, los estáticos (`/static/`) y los archivos de media (`/media/`), y las rutas de BK-67 cuando existan. Sus pedidos, direcciones y diagnósticos no se tocan: siguen ahí cuando acepte | El aviso nuevo no puede aplicarse a datos nuevos sin aceptación, pero el usuario debe poder ejercer sus derechos ARCO sin aceptarlo |
