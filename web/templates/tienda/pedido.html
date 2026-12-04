@@ -38,7 +38,8 @@
         <p>{% if d.alias %}<span class="font-medium">{{ d.alias }}</span><br>{% endif %}{{ d.calle }} {{ d.numero }}, {{ d.colonia }}<br>{{ d.municipio }}, {{ d.estado }}, C. P. {{ d.codigo_postal }}</p>
         {% if d.referencias %}<p class="mt-1 text-suave">{{ d.referencias }}</p>{% endif %}
       {% endwith %}
-      <p class="mt-3">Método de pago: {% if pedido.metodo_pago == "tarjeta" %}Tarjeta{% elif pedido.metodo_pago == "transferencia" %}Transferencia{% else %}Contra entrega{% endif %}</p>
+      <p class="mt-3">Fecha del pedido: {{ pedido.creado_en|fecha|date:"j M Y"|lower }}</p>
+      <p class="mt-1">Método de pago: {% if pedido.metodo_pago == "tarjeta" %}Tarjeta{% elif pedido.metodo_pago == "transferencia" %}Transferencia{% else %}Contra entrega{% endif %}</p>
     </section>
   </div>
 </div>

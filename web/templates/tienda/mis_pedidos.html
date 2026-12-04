@@ -9,7 +9,7 @@
       {% for pedido in pedidos.results %}
         <li><a href="{% url 'tienda:pedido' pedido.id %}" class="card rounded-box border border-base-300 bg-tarjeta hover:border-primary">
           <div class="card-body flex-row flex-wrap items-center justify-between gap-3 p-4">
-            <div><p class="font-display text-lg font-bold">Pedido #{{ pedido.id }}</p><p class="text-sm text-suave">{{ pedido.creado_en|slice:":10" }} · {{ pedido.items|length }} producto{{ pedido.items|length|pluralize }}</p></div>
+            <div><p class="font-display text-lg font-bold">Pedido #{{ pedido.id }}</p><p class="text-sm text-suave">{{ pedido.creado_en|fecha|date:"j M Y"|lower }} · {{ pedido.items|length }} producto{{ pedido.items|length|pluralize }}</p></div>
             <div class="flex items-center gap-3">{% include "componentes/estado_pedido.html" with estado=pedido.estado %}<span class="font-display text-xl font-bold tabular-nums text-andosol">{{ pedido.total|pesos }}</span></div>
           </div>
         </a></li>

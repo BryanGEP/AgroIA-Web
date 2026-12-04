@@ -11,10 +11,10 @@
     <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {% for d in diagnosticos.results %}
         <li><a href="{% url 'diagnostico:detalle' d.id %}" class="card overflow-hidden rounded-box border border-base-300 bg-tarjeta hover:border-primary">
-          <figure class="aspect-[4/3] bg-base-200"><img src="{% url 'diagnostico:imagen' d.id %}" alt="Foto del diagnóstico del {{ d.creado_en|slice:':10' }}" width="400" height="300" loading="lazy" class="h-full w-full object-cover"></figure>
+          <figure class="aspect-[4/3] bg-base-200"><img src="{% url 'diagnostico:imagen' d.id %}" alt="Foto del diagnóstico del {{ d.creado_en|fecha|date:'j M Y'|lower }}" width="400" height="300" loading="lazy" class="h-full w-full object-cover"></figure>
           <div class="card-body p-4">
             <p class="font-display text-lg font-bold">{{ nombres|elegir_clave:d.clase }}</p>
-            <p class="text-sm text-suave">{{ d.creado_en|slice:":10" }} · confianza {{ d.confianza|porcentaje }}</p>
+            <p class="text-sm text-suave">{{ d.creado_en|fecha|date:"j M Y"|lower }} · confianza {{ d.confianza|porcentaje }}</p>
           </div>
         </a></li>
       {% endfor %}
