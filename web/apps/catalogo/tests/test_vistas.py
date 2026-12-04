@@ -36,6 +36,24 @@ def test_restaurar_historial_devuelve_la_pagina_completa(client, tienda_falsa):
     assert "<html" in respuesta.content.decode()
 
 
+def test_el_filtro_trae_las_categorias_de_todas_las_paginas(client, tienda_falsa):
+    # svc-tienda pagina las categorías de 20 en 20: antes solo salía la primera página.
+    tienda_falsa.categorias = [
+        {"id": i, "nombre": f"Categoría {i:02d}", "slug": f"categoria-{i:02d}"}
+        for i in range(1, 22)
+    ]
+
+    html = client.get("/catalogo/").content.decode()
+
+    assert "Categoría 01" in html and "Categoría 21" in html
+    paginas = [
+        p.url.params.get("page")
+        for p in tienda_falsa.peticiones
+        if p.url.path == "/api/v1/categorias/"
+    ]
+    assert paginas == ["1", "2"]
+
+
 def test_los_filtros_llegan_a_svc_tienda(client, tienda_falsa):
     client.get(
         "/catalogo/",
