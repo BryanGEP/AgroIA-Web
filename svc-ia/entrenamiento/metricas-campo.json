@@ -1,0 +1,333 @@
+{
+  "modelo_version": "aguacate-vgg16-v1",
+  "archivo": "vision-v1.onnx",
+  "sha256": "117fd4e4cfa45b0751d7674fc7c8e3a4bd6de3add6cbf97fa7f04688b7fe1396",
+  "fecha": "2026-12-04",
+  "carpeta": "datos/campo",
+  "fotos": 55,
+  "aciertos": 17,
+  "exactitud": null,
+  "por_clase": {
+    "antracnosis": {
+      "aciertos": 0,
+      "fotos": 0,
+      "pocas_fotos": true
+    },
+    "sano": {
+      "precision": 0.8,
+      "recall": 0.1,
+      "f1": 0.1778,
+      "fotos": 40
+    },
+    "rona": {
+      "precision": 0.4062,
+      "recall": 0.8667,
+      "f1": 0.5532,
+      "fotos": 15
+    }
+  },
+  "matriz_confusion": {
+    "clases": [
+      "antracnosis",
+      "sano",
+      "rona"
+    ],
+    "filas": "real",
+    "columnas": "predicha",
+    "valores": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        17,
+        4,
+        19
+      ],
+      [
+        1,
+        1,
+        13
+      ]
+    ]
+  },
+  "min_fotos_por_clase": 10,
+  "predicciones": [
+    {
+      "archivo": "0376jfAvocado Santa Maria Bulacanfvf 01.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "0376jfAvocado Santa Maria Bulacanfvf 02.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "0376jfAvocado Santa Maria Bulacanfvf 04.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "0376jfAvocado Santa Maria Bulacanfvf 08.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "0376jfAvocado Santa Maria Bulacanfvf 09.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "20130304FeteDuCitronMenton 055.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "AbacateDSC1621.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Aesthetic butter fruit.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Aguacate or palta fruit.jpg",
+      "real": "sano",
+      "predicha": "sano"
+    },
+    {
+      "archivo": "Aguacates Carupaneros.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Aguacates_ Madrid_ Biocultura_ 2018 02.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Avocado 20150524.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado farmer 01.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Avocado from Contreras Ranch Avocados_ Carpinteria_ California.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Avocado fruit variety in the Philippines.jpg",
+      "real": "sano",
+      "predicha": "sano"
+    },
+    {
+      "archivo": "Avocado Fruits.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Avocado IMGP1082.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Avocado IMGP1128.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado in bowl.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado on tree in Bermuda.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado On Tree.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado Rock _61799297_.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocados Fruit.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Avocados in Seychelles.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Dixi-Persea americana fruit.jpg",
+      "real": "sano",
+      "predicha": "sano"
+    },
+    {
+      "archivo": "Flatbed Farm - April 2023 - Sarah Stierch 01.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Hass Avocado _12164240233_.jpg",
+      "real": "sano",
+      "predicha": "sano"
+    },
+    {
+      "archivo": "Persea americana 0003.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Persea americana Colombia.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Persea americana fruits 2.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Seedless Avocado in Mexico.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Starr-170426-8184-Persea americana-Little Cado variety next years fruit-Hawea Pl Olinda-Maui _35187241216_.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Starr-170426-8187-Persea americana-Little Cado fruit-Hawea Pl Olinda-Maui _35061570052_.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Ugandan avocado fruit on the tree 4.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Ugandan avocado in green and purple.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Ugandan green avocado fruit on the Tree.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Un aguacate verde.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Unripe Avocados _Unsplash_.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Спелый плод авокадо с масштабом.jpg",
+      "real": "sano",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "فاكهة افوجادو على ارفف البقالة.jpg",
+      "real": "sano",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Avocado scab 2016 A1.jpg",
+      "real": "rona",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado scab 2016 A2.jpg",
+      "real": "rona",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado scab 2016 B1.jpg",
+      "real": "rona",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado scab 2016 B2.jpg",
+      "real": "rona",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado scab 2016 B3.jpg",
+      "real": "rona",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado scab 2016 C1.jpg",
+      "real": "rona",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado scab 2016 C2.jpg",
+      "real": "rona",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado scab 2017 A.jpg",
+      "real": "rona",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado scab 2017 Af.jpg",
+      "real": "rona",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado scab 2017 B1.jpg",
+      "real": "rona",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado scab 2017 B2.jpg",
+      "real": "rona",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado scab 2017 B3.jpg",
+      "real": "rona",
+      "predicha": "sano"
+    },
+    {
+      "archivo": "Avocado scab 2017 C.jpg",
+      "real": "rona",
+      "predicha": "antracnosis"
+    },
+    {
+      "archivo": "Avocado scab 2017 D.jpg",
+      "real": "rona",
+      "predicha": "rona"
+    },
+    {
+      "archivo": "Avocado scab 2017 E.jpg",
+      "real": "rona",
+      "predicha": "rona"
+    }
+  ]
+}

@@ -97,3 +97,17 @@ antracnosis: con fotos de campo muy distintas a las del dataset rinde bastante m
 
 Las métricas solo valen con fotos que el modelo no vio: ni las de entrenamiento ni las de
 validación (con ellas se eligió el mejor checkpoint).
+
+## Fotos de campo (BK-18)
+
+`python fotos_campo.py` busca en Wikimedia Commons fotos de frutos de aguacate con licencia
+libre (dominio público, CC0, CC BY, CC BY-SA), las descarga a `datos/campo/<clase>/` (no va en
+git) y escribe `fotos_campo.csv` con la página, el autor y la licencia de cada una. Las dudosas
+quedan en `datos/campo/dudosas.csv`. Se puede repetir: no vuelve a bajar lo que ya existe y borra
+lo que ya no está en la selección.
+
+`python evaluar.py --carpeta campo` evalúa con esas fotos y guarda `metricas-campo.json`. Una
+clase con menos de 10 fotos se reporta como «aciertos de total», sin porcentajes.
+
+Resultado del 4 de diciembre de 2026: 17 aciertos de 55 (sano 4 de 40, roña 13 de 15, sin fotos
+de antracnosis en Commons). Detalle en `docs/avances/modelo-vision.md`.

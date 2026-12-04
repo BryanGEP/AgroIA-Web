@@ -16,11 +16,14 @@ from PIL import Image
 DIR = Path(__file__).resolve().parent
 RUTA_KERAS = DIR / "original" / "modeloV4_aguacate.keras"
 DIR_PRUEBA = DIR / "datos" / "prueba"
+DIR_CAMPO = DIR / "datos" / "campo"  # fotos de Commons (fotos_campo.py)
 DIR_MODELOS = DIR.parent / "modelos"
 RUTA_ONNX = DIR_MODELOS / "vision-v1.onnx"
 RUTA_ONNX_INT8 = DIR_MODELOS / "vision-v1-int8.onnx"
 RUTA_METADATOS = DIR_MODELOS / "vision-v1.json"
 RUTA_METRICAS = DIR / "metricas.json"
+RUTA_METRICAS_CAMPO = DIR / "metricas-campo.json"
+RUTA_FOTOS_CAMPO = DIR / "fotos_campo.csv"  # origen, autor y licencia de cada foto de campo
 
 TAMANIO = (224, 224)  # (ancho, alto)
 ESCALA = 1.0 / 255.0
@@ -51,12 +54,12 @@ def cargar_imagen(ruta: Path) -> np.ndarray:
     return arreglo * np.float32(ESCALA)
 
 
-def fotos_de_prueba() -> list[tuple[Path, str]]:
-    """(ruta, clase) de datos/prueba/<clase>/, con <clase> en CLASES_SALIDA. Orden estable."""
-    if not DIR_PRUEBA.is_dir():
-        raise SystemExit(f"No existe {DIR_PRUEBA}. Coloca las fotos en datos/prueba/<clase>/.")
+def fotos_de_prueba(directorio: Path = DIR_PRUEBA) -> list[tuple[Path, str]]:
+    """(ruta, clase) de <directorio>/<clase>/, con <clase> en CLASES_SALIDA. Orden estable."""
+    if not directorio.is_dir():
+        raise SystemExit(f"No existe {directorio}. Coloca las fotos en {directorio.name}/<clase>/.")
     desconocidas = sorted(
-        d.name for d in DIR_PRUEBA.iterdir() if d.is_dir() and d.name not in CLASES_SALIDA
+        d.name for d in directorio.iterdir() if d.is_dir() and d.name not in CLASES_SALIDA
     )
     if desconocidas:
         raise SystemExit(
@@ -64,7 +67,7 @@ def fotos_de_prueba() -> list[tuple[Path, str]]:
         )
     fotos = []
     for clase in CLASES_SALIDA:
-        carpeta = DIR_PRUEBA / clase
+        carpeta = directorio / clase
         if carpeta.is_dir():
             fotos += [
                 (r, clase)
@@ -72,5 +75,5 @@ def fotos_de_prueba() -> list[tuple[Path, str]]:
                 if r.is_file() and r.suffix.lower() in EXTENSIONES
             ]
     if not fotos:
-        raise SystemExit(f"No hay fotos .jpg/.jpeg/.png en {DIR_PRUEBA}/<clase>/.")
+        raise SystemExit(f"No hay fotos .jpg/.jpeg/.png en {directorio}/<clase>/.")
     return fotos
