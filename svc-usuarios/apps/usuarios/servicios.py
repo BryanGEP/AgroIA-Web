@@ -58,6 +58,30 @@ def registrar_usuario(
     return usuario
 
 
+def debe_aceptar_privacidad(usuario: Usuario) -> bool:
+    """True si la versión del aviso que aceptó no es la vigente (VERSION_AVISO_PRIVACIDAD).
+    Los usuarios de antes del cambio de versión, o sin versión, deben aceptarla."""
+    return usuario.version_privacidad != settings.VERSION_AVISO_PRIVACIDAD
+
+
+def aceptar_privacidad(request, usuario: Usuario) -> Usuario:
+    """Guarda la versión vigente del aviso y la fecha de aceptación. Idempotente: si ya
+    tiene la vigente no cambia nada (conserva la fecha de la primera aceptación)."""
+    vigente = settings.VERSION_AVISO_PRIVACIDAD
+    with transaction.atomic():
+        usuario = Usuario.objects.select_for_update().get(pk=usuario.pk)
+        if usuario.version_privacidad == vigente:
+            return usuario
+        anterior = usuario.version_privacidad
+        usuario.version_privacidad = vigente
+        usuario.acepto_privacidad_en = timezone.now()
+        usuario.save(update_fields=["version_privacidad", "acepto_privacidad_en"])
+    registrar_evento(
+        "privacidad_aceptada", request, version=vigente, version_anterior=anterior or None
+    )
+    return usuario
+
+
 def usuario_del_token(request: Request) -> Usuario:
     """El Usuario cuyo id es el `user_id` del token; 404 si no existe o está inactivo."""
     return get_object_or_404(Usuario, id=usuario_id(request), is_active=True)

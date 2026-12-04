@@ -22,6 +22,11 @@ urlpatterns = [
     path("auth/recuperar/", views.RecuperarView.as_view(), name="recuperar"),
     path("auth/restablecer/", views.RestablecerView.as_view(), name="restablecer"),
     path("auth/cambiar-password/", views.CambiarPasswordView.as_view(), name="cambiar-password"),
+    path(
+        "auth/aceptar-privacidad/",
+        views.AceptarPrivacidadView.as_view(),
+        name="aceptar-privacidad",
+    ),
     path("usuarios/yo/", views.PerfilView.as_view(), name="perfil"),
     *router.urls,
 ]

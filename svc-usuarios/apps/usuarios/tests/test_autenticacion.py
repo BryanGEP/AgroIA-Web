@@ -70,6 +70,10 @@ def test_login_correcto_devuelve_ambos_tokens_con_los_claims(usuario_cliente):
         "nombre": "Juan",
         "rol": "cliente",
         "email_verificado": False,
+        # El usuario de la fábrica no aceptó ningún aviso (test_privacidad.py).
+        "version_privacidad": "",
+        "version_privacidad_vigente": settings.VERSION_AVISO_PRIVACIDAD,
+        "debe_aceptar_privacidad": True,
     }
     acceso, renovacion = claims(cuerpo["access"]), claims(cuerpo["refresh"])
     assert acceso["token_type"] == "access" and renovacion["token_type"] == "refresh"

@@ -5,12 +5,15 @@
 Las tres cuentas comparten la contraseña CONTRASENA_DEMO, que está en el repositorio a
 propósito (docs/postman/AgroIA-Web.postman_environment.json). Por eso el comando se niega
 a correr con DJANGO_DEBUG=False: estas cuentas nunca deben existir fuera de desarrollo.
-Es idempotente: si ya existen, vuelve a dejar su rol, verificación y contraseña.
+Es idempotente: si ya existen, vuelve a dejar su rol, verificación y contraseña. Las
+cuentas quedan con la versión vigente del aviso de privacidad; la fecha de aceptación solo
+cambia si tenían otra versión.
 """
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
 from apps.usuarios.models import Usuario
 
@@ -62,6 +65,9 @@ class Command(BaseCommand):
                 usuario.email_verificado = datos["email_verificado"]
                 usuario.is_active = True
                 usuario.tiene_2fa = False
+                if usuario.version_privacidad != settings.VERSION_AVISO_PRIVACIDAD:
+                    usuario.version_privacidad = settings.VERSION_AVISO_PRIVACIDAD
+                    usuario.acepto_privacidad_en = timezone.now()
                 usuario.save()
                 accion = "creada" if creado else "actualizada"
                 self.stdout.write(f"{datos['email']} ({datos['rol']}): {accion}")

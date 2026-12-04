@@ -597,6 +597,10 @@
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
                   "const cuerpo = pm.response.json();",
                   "pm.test(\"Es la cuenta recién creada\", () => pm.expect(cuerpo.usuario.id).to.eql(pm.environment.get(\"usuario_id\")));",
+                  "pm.test(\"Trae el estado del aviso de privacidad (acaba de aceptar el vigente al registrarse)\", () => {",
+                  "    pm.expect(cuerpo.usuario.version_privacidad).to.eql(cuerpo.usuario.version_privacidad_vigente);",
+                  "    pm.expect(cuerpo.usuario.debe_aceptar_privacidad).to.eql(false);",
+                  "});",
                   "pm.environment.set(\"token_usuario\", cuerpo.access);",
                   "pm.environment.set(\"refresh_usuario\", cuerpo.refresh);",
                   "// La cuenta recién registrada no ha verificado su correo: sirve como token_sin_verificar.",
@@ -697,7 +701,93 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Es el usuario del token\", () => pm.expect(pm.response.json().id).to.eql(pm.environment.get(\"usuario_id\")));"
+                  "pm.test(\"Es el usuario del token\", () => pm.expect(pm.response.json().id).to.eql(pm.environment.get(\"usuario_id\")));",
+                  "pm.test(\"Trae el estado del aviso de privacidad\", () => pm.expect(pm.response.json()).to.include.keys(\"version_privacidad\", \"version_privacidad_vigente\", \"debe_aceptar_privacidad\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aceptar el aviso de privacidad vigente",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_usuarios}}/api/v1/auth/aceptar-privacidad/",
+              "host": [
+                "{{base_usuarios}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "aceptar-privacidad",
+                ""
+              ]
+            },
+            "description": "Sin cuerpo: guarda en el usuario del token la versión vigente del aviso (`VERSION_AVISO_PRIVACIDAD`) y la fecha, y responde el perfil. Como la cuenta nueva ya aceptó la vigente al registrarse, responde 200 sin cambiar nada (aceptar dos veces no falla). Con `token_usuario`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_usuario}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"Es el usuario del token\", () => pm.expect(cuerpo.id).to.eql(pm.environment.get(\"usuario_id\")));",
+                  "pm.test(\"Queda con la versión vigente\", () => {",
+                  "    pm.expect(cuerpo.version_privacidad).to.eql(cuerpo.version_privacidad_vigente);",
+                  "    pm.expect(cuerpo.debe_aceptar_privacidad).to.eql(false);",
+                  "    pm.expect(cuerpo.acepto_privacidad_en).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aceptar el aviso sin token → 401",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_usuarios}}/api/v1/auth/aceptar-privacidad/",
+              "host": [
+                "{{base_usuarios}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "aceptar-privacidad",
+                ""
+              ]
+            },
+            "description": "Sin `Authorization`: 401.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Trae el formato de error\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
                 ]
               }
             }

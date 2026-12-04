@@ -433,6 +433,15 @@ class Matriz:
             "cliente": (403, "sin_permiso"),
             "admin": 200,
         }
+        # Cualquier cuenta acepta el aviso vigente para sí misma. Es idempotente: las cuentas
+        # demo ya tienen la vigente (cargar_usuarios_demo), así que no cambia nada.
+        todas = {"sin_verificar": 200, "cliente": 200, "admin": 200}
+        self.fila(
+            "Aceptar el aviso de privacidad",
+            "POST",
+            "/api/usuarios/auth/aceptar-privacidad/",
+            todas,
+        )
         self.fila("Listar usuarios (administrador)", "GET", "/api/usuarios/usuarios/", solo_admin)
         self.fila(
             "Ver un usuario (administrador)",

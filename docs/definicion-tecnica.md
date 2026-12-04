@@ -1,6 +1,6 @@
 # AgroIA-Web · Definición técnica
 
-Aprobada el 22 de octubre de 2026 · actualizada el 3 de diciembre de 2026 (Entrega 5: qué puede hacer quien no acepta el aviso de privacidad vigente)
+Aprobada el 22 de octubre de 2026 · actualizada el 4 de diciembre de 2026 (Entrega 5: versión aceptada del aviso de privacidad y endpoint para aceptarla)
 
 ## Stack decidido
 
@@ -186,12 +186,13 @@ Los códigos de negocio (`carrito_vacio` en adelante) se lanzan con `ErrorDeNego
 | Método | Ruta | Acceso |
 | --- | --- | --- |
 | POST | `/auth/registro/` | público. Responde `{"id", "email", "mensaje"}`, sin tokens, y envía el correo de verificación. 5 por hora por IP |
-| POST | `/auth/login/` | público. `{"access", "refresh", "usuario": {"id", "nombre", "rol", "email_verificado"}}`. 10 por minuto por IP y bloqueo por correo + IP |
+| POST | `/auth/login/` | público. `{"access", "refresh", "usuario": {"id", "nombre", "rol", "email_verificado", "version_privacidad", "version_privacidad_vigente", "debe_aceptar_privacidad"}}`. 10 por minuto por IP y bloqueo por correo + IP. Los tres campos del aviso se agregaron en la Entrega 5 |
 | POST | `/auth/token/renovar/` | público. `{"access", "refresh"}`; rota el refresh |
 | POST | `/auth/verificar-correo/`, `/auth/reenviar-verificacion/` | público. El reenvío: 3 por hora por IP y por correo |
 | POST | `/auth/recuperar/`, `/auth/restablecer/` | público. Recuperar: 3 por hora por IP y por correo |
 | POST | `/auth/logout/`, `/auth/logout-todo/`, `/auth/cambiar-password/` | autenticado. Cambiar contraseña: 5 por hora por usuario |
-| GET, PATCH | `/usuarios/yo/` | autenticado. Solo se editan `nombre`, `apellidos` y `telefono`. **Entrega 2** |
+| POST | `/auth/aceptar-privacidad/` | autenticado. Sin cuerpo: guarda la versión vigente del aviso (`VERSION_AVISO_PRIVACIDAD`) y la fecha, y responde el perfil. Si ya tenía la vigente, 200 sin cambiar nada (conserva la fecha). **Entrega 5** |
+| GET, PATCH | `/usuarios/yo/` | autenticado. Solo se editan `nombre`, `apellidos` y `telefono`. Trae `version_privacidad`, `version_privacidad_vigente` y `debe_aceptar_privacidad` (los dos últimos, Entrega 5), de solo lectura. **Entrega 2** |
 | CRUD | `/usuarios/yo/direcciones/` | autenticado, solo las propias (también el administrador). Una sola predeterminada. **Entrega 2** |
 | GET | `/usuarios/` | administrador. Filtros `rol` y `q`. **Entrega 2**. Para el panel ([avance](avances/panel-admin.md)): `email_verificado` (true o false), `desde` (fecha de registro, AAAA-MM-DD, hora de México) e `ids` (hasta 20 UUID separados por comas; 400 si alguno no es UUID o si pasan de 20) |
 | GET | `/usuarios/<id>/` | administrador. Los mismos campos que el listado (`UsuarioAdminSerializer`); 404 si no existe o el id no es UUID. Panel |
@@ -496,10 +497,10 @@ La fase 0 la hace una sola persona porque todo depende de ella. Después, las fa
 7. **Fase 6 · Jira.** Cargar historias, sprints y retrospectivas con lo que realmente se hizo.
 8. **Entrega 4 · Eventos.** Primera parte hecha el 22 de noviembre de 2026 ([avance](avances/e4-eventos-base.md)): Redis Streams con grupos de consumidores, librería `agroia_comun.eventos` (sobre común, catálogo, reintentos con espera creciente, fallidos, idempotencia y reproceso), consumidor de svc-contenido en su propio contenedor y el evento `usuario_registrado` de punta a punta. Segunda parte, el mismo día ([avance](avances/e4-eventos-negocio.md)): eventos de negocio de svc-usuarios y svc-tienda hacia la bitácora, correos en segundo plano con su propio consumidor (cierra el riesgo B5), `X-Correlacion-Id` de punta a punta y filtros de la bitácora por usuario y correlación. Tercera parte, el mismo día ([avance](avances/e4-ia-asincrona.md)): chat y diagnóstico asíncronos con `svc-ia-worker`, reintentos y política por stream, latido para no reprocesar lo que sigue en curso, fallidos sin datos no registrables, retención de 24 h en los streams de la IA, clasificador de prueba solo en desarrollo y correlación en svc-ia. Cuarta parte, el 24 de noviembre de 2026 ([avance](avances/e4-widget-agroia.md)): el widget flotante de AgroIA en todas las páginas, con el mismo flujo asíncrono, dictado por voz detrás de un aviso y `Permissions-Policy`. El 26 de noviembre de 2026, el panel de administración ampliado ([avance](avances/panel-admin.md)): resumen, bitácora legible, estado de los eventos, detalle de usuario, `pagado_en` en el pedido y endpoints de administrador nuevos en los tres servicios.
 9. **Entrega 5 · Despliegue.** Solo se publica `web` (los puertos 8001 a 8005 y los de las bases quedan para desarrollo). Además de Cloud Storage para las imágenes, quedan pendientes de la revisión de seguridad de la Entrega 3: contenedores que no corran como root; gunicorn (Django) y uvicorn sin `--reload` (svc-ia) en lugar de los servidores de desarrollo; contraseña y TLS en Redis y MongoDB; opciones de HTTPS y cookies seguras (`SECURE_HSTS_SECONDS`, `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, que hoy reporta `check --deploy`), y SMTP real para los correos (con `DJANGO_DEBUG=False` svc-usuarios ya no arranca con el backend de consola). **Volver a aceptar el aviso de privacidad** (pendiente desde la fase 1; el aviso subió a la versión 2026-11 en la Entrega 4 y hoy la versión solo se guarda al registrarse, así que los usuarios existentes conservan la 2026-10 sin que se les pida aceptar la nueva):
-   - **svc-usuarios:** que la versión aceptada por el usuario llegue al gateway (en la respuesta del login o en el perfil), y un endpoint para aceptar la vigente que guarde la versión y la fecha, con sus pruebas, Postman y la matriz.
+   - **svc-usuarios:** hecho el 4 de diciembre de 2026 (BK-12). El login y `/usuarios/yo/` traen `version_privacidad`, `version_privacidad_vigente` y `debe_aceptar_privacidad`, y `POST /auth/aceptar-privacidad/` guarda la versión vigente y la fecha.
    - **web:** al iniciar sesión, si la versión del usuario no es la vigente, una pantalla «Actualizamos el aviso de privacidad» con el resumen del cambio, el enlace al historial y «Aceptar», y un middleware que lleve ahí al usuario mientras no la acepte.
    - **Qué pasa si no la acepta:** decidido el 3 de diciembre de 2026 (fila «Aviso de privacidad no aceptado» en [Decisiones tomadas](#decisiones-tomadas)).
-   - **`cargar_usuarios_demo`:** que guarde la versión vigente en las cuentas demo (hoy quedan sin versión).
+   - **`cargar_usuarios_demo`:** hecho el 4 de diciembre de 2026 (BK-12); las cuentas demo quedan con la versión vigente y su fecha.
 
 ## Decisiones tomadas
 
