@@ -106,7 +106,13 @@ AgroIA-Web/
 │       ├── permisos.py
 │       ├── errores.py            # formato común de errores
 │       ├── openapi.py            # esquema y ejemplos de error en Swagger
-│       └── pruebas.py            # llaves y tokens para las pruebas
+│       ├── pruebas.py            # llaves y tokens para las pruebas
+│       ├── correlacion.py        # manejo de X-Correlacion-Id
+│       ├── seguridad.py          # logs de seguridad
+│       ├── filtros.py            # filtros comunes
+│       ├── limites.py            # límites de peticiones
+│       ├── tokens.py             # utilidades de JWT
+│       └── eventos/              # librería de eventos (Redis)
 ├── web/                      # gateway con plantillas
 ├── svc-usuarios/
 ├── svc-tienda/
@@ -239,7 +245,7 @@ Los códigos de negocio (`carrito_vacio` en adelante) se lanzan con `ErrorDeNego
 | --- | --- | --- | --- |
 | POST | `/agente/preguntar/` | `{"pregunta", "historial": [...]}` | `{"id", "estado": "listo", "respuesta", "fuentes"}` |
 | POST | `/diagnostico/` | imagen `multipart`, máx. 5 MB, JPG o PNG | `{"id", "estado": "listo", "clase": "sano" \| "rona" \| "antracnosis", "confianza": 0.0–1.0, "probabilidades", "modelo_version"}`. Clasifica con el modelo de visión (`modelo_version`: `aguacate-vgg16-v1`); `probabilidades` a 4 decimales, suman 1. 400 `validacion` si la imagen no es JPG o PNG, pesa más de 5 MB o no se puede leer; 503 `modelo_no_disponible` si el modelo no está |
-| GET | `/solicitudes/<id>/` | — | Estado de una solicitud (dueño o administrador); por ahora siempre `listo`, guardada en memoria (pasa a Redis en la Entrega 4) |
+| GET | `/solicitudes/<id>/` | — | Estado de una solicitud (dueño o administrador); por ahora siempre `listo`, guardada en memoria del proceso (pendiente de mover a Redis) |
 
 `historial` es una lista de `{"rol": "usuario" | "agente", "texto"}`; svc-ia envía al agente las últimas 10 entradas en su campo `history` (el agente no guarda nada cuando lo recibe). `fuentes` son las referencias de la base de conocimiento del agente (RAG) que usó para responder; va vacía en saludos o temas no técnicos. Si el agente falla: 503 `agente_no_disponible`.
 
@@ -255,7 +261,7 @@ PostgreSQL guarda lo que necesita integridad y transacciones (usuarios, stock, p
 | --- | --- |
 | `Usuario` | `AbstractUser` sin `username`; `id` (UUID), `email` (único, es el login), `nombre`, `apellidos`, `telefono`, `rol`, `email_verificado`, `token_version`, `acepto_privacidad_en`, `version_privacidad`, `tiene_2fa`. `AUTH_USER_MODEL = "usuarios.Usuario"`; su `id` es el `user_id` del JWT |
 | `Direccion` | `usuario` FK, `alias`, `calle`, `numero`, `colonia`, `municipio`, `estado`, `codigo_postal`, `referencias`, `predeterminada` (una sola por usuario, con `UniqueConstraint` condicional), `creada_en` |
-| `Dispositivo2FA`, `CodigoRespaldo` | Ver sección 12 del documento de autenticación |
+| Dispositivo2FA, CodigoRespaldo | Pendiente de implementar.|
 
 **PostgreSQL · `tienda_db`**
 
@@ -496,7 +502,7 @@ La fase 0 la hace una sola persona porque todo depende de ella. Después, las fa
 6. **Fase 5 · Calidad y entrega.** Hecha para la Entrega 2 el 18 de noviembre de 2026: pruebas, Swagger con ejemplos y errores documentados, colección de Postman en verde, READMEs revisados y [documento de la entrega](entregable-2.md). La revisión con `insecure-defaults` y `static-analysis` de la autenticación se hizo el 19 de noviembre de 2026 (Semgrep, CodeQL y `check --deploy`; ver la [revisión de seguridad](avances/e3-identidad.md#revisión-de-seguridad)). Cierre de la Entrega 3 el 20 de noviembre de 2026: verificación desde cero, matriz de accesos automatizada (`infra/matriz_seguridad.py`), Semgrep y CodeQL sobre todo el código y [documento de la entrega](entregable-3.md).
 7. **Fase 6 · Jira.** Cargar historias, sprints y retrospectivas con lo que realmente se hizo.
 8. **Entrega 4 · Eventos.** Primera parte hecha el 22 de noviembre de 2026 ([avance](avances/e4-eventos-base.md)): Redis Streams con grupos de consumidores, librería `agroia_comun.eventos` (sobre común, catálogo, reintentos con espera creciente, fallidos, idempotencia y reproceso), consumidor de svc-contenido en su propio contenedor y el evento `usuario_registrado` de punta a punta. Segunda parte, el mismo día ([avance](avances/e4-eventos-negocio.md)): eventos de negocio de svc-usuarios y svc-tienda hacia la bitácora, correos en segundo plano con su propio consumidor (cierra el riesgo B5), `X-Correlacion-Id` de punta a punta y filtros de la bitácora por usuario y correlación. Tercera parte, el mismo día ([avance](avances/e4-ia-asincrona.md)): chat y diagnóstico asíncronos con `svc-ia-worker`, reintentos y política por stream, latido para no reprocesar lo que sigue en curso, fallidos sin datos no registrables, retención de 24 h en los streams de la IA, clasificador de prueba solo en desarrollo y correlación en svc-ia. Cuarta parte, el 24 de noviembre de 2026 ([avance](avances/e4-widget-agroia.md)): el widget flotante de AgroIA en todas las páginas, con el mismo flujo asíncrono, dictado por voz detrás de un aviso y `Permissions-Policy`. El 26 de noviembre de 2026, el panel de administración ampliado ([avance](avances/panel-admin.md)): resumen, bitácora legible, estado de los eventos, detalle de usuario, `pagado_en` en el pedido y endpoints de administrador nuevos en los tres servicios.
-9. **Entrega 5 · Despliegue.** Solo se publica `web` (los puertos 8001 a 8005 y los de las bases quedan para desarrollo). Además de Cloud Storage para las imágenes, quedan pendientes de la revisión de seguridad de la Entrega 3: contenedores que no corran como root; gunicorn (Django) y uvicorn sin `--reload` (svc-ia) en lugar de los servidores de desarrollo; contraseña y TLS en Redis y MongoDB; opciones de HTTPS y cookies seguras (`SECURE_HSTS_SECONDS`, `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, que hoy reporta `check --deploy`), y SMTP real para los correos (con `DJANGO_DEBUG=False` svc-usuarios ya no arranca con el backend de consola). **Volver a aceptar el aviso de privacidad** (pendiente desde la fase 1; el aviso subió a la versión 2026-11 en la Entrega 4 y hoy la versión solo se guarda al registrarse, así que los usuarios existentes conservan la 2026-10 sin que se les pida aceptar la nueva):
+9. **Entrega 5 · Despliegue.** Solo se publica `web` (los puertos 8001 a 8005 y los de las bases quedan para desarrollo). Además de Cloud Storage para las imágenes, quedan pendientes de la revisión de seguridad de la Entrega 3: contenedores que no corran como root; gunicorn (Django) y uvicorn sin `--reload` (svc-ia) en lugar de los servidores de desarrollo; contraseña y TLS en Redis y MongoDB; opciones de HTTPS y cookies seguras (SECURE_HSTS_SECONDS, SECURE_SSL_REDIRECT, SESSION_COOKIE_SECURE, CSRF_COOKIE_SECURE, que hoy reporta check --deploy; nota: web ya tiene las cookies seguras atadas a DEBUG), y SMTP real para los correos (con `DJANGO_DEBUG=False` svc-usuarios ya no arranca con el backend de consola). **Volver a aceptar el aviso de privacidad** (pendiente desde la fase 1; el aviso subió a la versión 2026-11 en la Entrega 4 y hoy la versión solo se guarda al registrarse, así que los usuarios existentes conservan la 2026-10 sin que se les pida aceptar la nueva):
    - **svc-usuarios:** hecho el 4 de diciembre de 2026 (BK-12). El login y `/usuarios/yo/` traen `version_privacidad`, `version_privacidad_vigente` y `debe_aceptar_privacidad`, y `POST /auth/aceptar-privacidad/` guarda la versión vigente y la fecha.
    - **web:** al iniciar sesión, si la versión del usuario no es la vigente, una pantalla «Actualizamos el aviso de privacidad» con el resumen del cambio, el enlace al historial y «Aceptar», y un middleware que lleve ahí al usuario mientras no la acepte.
    - **Qué pasa si no la acepta:** decidido el 3 de diciembre de 2026 (fila «Aviso de privacidad no aceptado» en [Decisiones tomadas](#decisiones-tomadas)).
