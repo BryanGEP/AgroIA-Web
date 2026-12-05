@@ -25,6 +25,7 @@ urlpatterns = [
     path("administracion/pedidos/", views.pedidos, name="pedidos"),
     path("administracion/pedidos/<int:pedido_id>/", views.pedido, name="pedido"),
     path("administracion/pedidos/<int:pedido_id>/estado/", views.cambiar_estado, name="estado"),
+    path("administracion/pedidos/<int:pedido_id>/linea/", views.linea_tiempo, name="linea"),
     path("administracion/usuarios/", views.usuarios, name="usuarios"),
     path("administracion/usuarios/<uuid:usuario_id>/", views.usuario, name="usuario"),
     path("administracion/usuarios/<uuid:usuario_id>/rol/", views.cambiar_rol, name="rol"),

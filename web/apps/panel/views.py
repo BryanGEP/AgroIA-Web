@@ -312,6 +312,40 @@ def pedido(request: HttpRequest, pedido_id: int) -> HttpResponse:
     return render(request, "panel/pedido.html", contexto)
 
 
+# Espera antes de cada nuevo intento: el primero sale al segundo del cambio (delay del
+# hx-trigger), y luego a los 3 y a los 6 segundos.
+DEMORAS_LINEA = {1: 2, 2: 3}
+
+
+def _entero(texto: str | None, minimo: int = 0) -> int:
+    try:
+        return max(int(texto or 0), minimo)
+    except ValueError:
+        return minimo
+
+
+@rol_requerido(ADMIN)
+@require_GET
+def linea_tiempo(request: HttpRequest, pedido_id: int) -> HttpResponse:
+    """Parcial de la línea de tiempo, para el polling después de cambiar el estado."""
+    if not request.htmx:
+        return redirect("panel:pedido", pedido_id=pedido_id)
+    esperando = _entero(request.GET.get("esperando"))
+    intento = _entero(request.GET.get("intento"), minimo=1)
+    contexto = {"pedido": {"id": pedido_id}, "esperando": esperando, "intento": intento}
+    try:
+        contexto["linea"] = servicios.linea_de_tiempo(request, pedido_id)
+    except ErrorApi as error:
+        contexto["error_linea"] = error.mensaje
+        return render(request, "panel/parciales/_linea.html", contexto)
+    llego = len(contexto["linea"]) > esperando
+    demora = DEMORAS_LINEA.get(intento)
+    contexto["seguir"] = not llego and demora is not None
+    contexto["demora"] = demora
+    contexto["sin_llegar"] = not llego and demora is None
+    return render(request, "panel/parciales/_linea.html", contexto)
+
+
 @rol_requerido(ADMIN)
 @require_POST
 def cambiar_estado(request: HttpRequest, pedido_id: int) -> HttpResponse:
@@ -330,11 +364,14 @@ def cambiar_estado(request: HttpRequest, pedido_id: int) -> HttpResponse:
         messages.error(request, mensaje)
         return redirect("panel:pedido", pedido_id=pedido_id)
     if request.htmx:
-        return render(
+        respuesta = render(
             request,
             "panel/parciales/_estado.html",
             {"pedido": datos, "estados": dict(ESTADOS), "aviso": "Estado actualizado."},
         )
+        # La línea de tiempo escucha este evento y se vuelve a pedir (panel/parciales/_linea).
+        respuesta["HX-Trigger"] = "estado-cambiado"
+        return respuesta
     messages.success(request, "Estado actualizado.")
     return redirect("panel:pedido", pedido_id=pedido_id)
 
