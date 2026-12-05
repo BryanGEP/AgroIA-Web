@@ -1,4 +1,4 @@
-﻿"""Panel de administración: «Producto nuevo» (BK-27)."""
+"""Panel de administración: «Producto nuevo» (BK-27)."""
 
 import httpx
 import pytest
