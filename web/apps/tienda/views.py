@@ -1,11 +1,15 @@
 """Carrito, checkout y mis pedidos. Con HTMX devuelven fragmentos (y el contador del menú
 fuera de banda); sin JavaScript, la página completa o una redirección."""
 
+import math
+from urllib.parse import urlencode
+
 from django import forms
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.cache import patch_vary_headers
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -17,6 +21,15 @@ from apps.tienda import servicios
 from apps.tienda.servicios import METODOS_DE_PAGO
 
 ERRORES_DE_PRODUCTO = {"stock_insuficiente", "producto_no_disponible"}
+PEDIDOS_POR_PAGINA = 20  # el tamaño de página de svc-tienda
+# Los estados de Pedido.Estado en svc-tienda: (valor, chip, título del estado vacío).
+ESTADOS_PEDIDO = [
+    ("pendiente", "Pendientes de pago", "No tienes pedidos pendientes de pago"),
+    ("pagado", "Pagados", "No tienes pedidos pagados"),
+    ("enviado", "Enviados", "No tienes pedidos enviados"),
+    ("entregado", "Entregados", "No tienes pedidos entregados"),
+    ("cancelado", "Cancelados", "No tienes pedidos cancelados"),
+]
 
 
 class Cantidad(forms.Form):
@@ -206,13 +219,35 @@ def mis_pedidos(request: HttpRequest) -> HttpResponse:
         pagina = max(int(request.GET.get("page", 1)), 1)
     except ValueError:
         pagina = 1
+    # Solo un estado conocido llega a svc-tienda; cualquier otro se ignora (todos).
+    titulos = {valor: vacio for valor, _, vacio in ESTADOS_PEDIDO}
+    estado = request.GET.get("estado", "")
+    if estado not in titulos:
+        estado = ""
     try:
-        datos = servicios.pedidos(request, pagina)
+        datos = servicios.pedidos(request, pagina, estado or None)
     except ErrorApi as error:
-        if error.estado == 404:
-            return redirect("tienda:mis_pedidos")
+        if error.estado == 404:  # la página ya no existe: la primera, con el mismo filtro
+            destino = reverse("tienda:mis_pedidos")
+            return redirect(f"{destino}?{urlencode({'estado': estado})}" if estado else destino)
         return render(request, "tienda/no_disponible.html", {"texto": error.mensaje}, status=503)
-    return render(request, "tienda/mis_pedidos.html", {"pedidos": datos, "pagina": pagina})
+    total_paginas = max(math.ceil(datos.get("count", 0) / PEDIDOS_POR_PAGINA), 1)
+    contexto = {
+        "pedidos": datos,
+        "pagina": pagina,
+        "total_paginas": total_paginas,
+        "paginas": range(1, total_paginas + 1),
+        "estado": estado,
+        "estados": ESTADOS_PEDIDO,
+        "titulo_vacio": titulos.get(estado, ""),
+    }
+    # Con HTMX solo la lista (y los chips fuera de banda), salvo cuando HTMX reconstruye el
+    # historial y pide la página completa.
+    parcial = bool(request.htmx) and not request.htmx.history_restore_request
+    plantilla = "tienda/parciales/_pedidos.html" if parcial else "tienda/mis_pedidos.html"
+    respuesta = render(request, plantilla, {**contexto, "parcial": parcial})
+    patch_vary_headers(respuesta, ["HX-Request"])
+    return respuesta
 
 
 @login_requerido

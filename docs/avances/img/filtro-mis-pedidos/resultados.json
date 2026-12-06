@@ -1,0 +1,124 @@
+{
+  "resultados": [
+    {
+      "prueba": "Todos activo al entrar",
+      "ok": true,
+      "detalle": "['Todos']"
+    },
+    {
+      "prueba": "Paginador con etiqueta propia",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "prueba": "Chip Pendientes cambia la URL",
+      "ok": true,
+      "detalle": "http://localhost:8000/mis-pedidos/?estado=pendiente"
+    },
+    {
+      "prueba": "Sin recarga completa (HTMX)",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "prueba": "Chip activo: Pendientes de pago",
+      "ok": true,
+      "detalle": "['Pendientes de pago']"
+    },
+    {
+      "prueba": "Solo pedidos pendientes",
+      "ok": true,
+      "detalle": "['Pendiente de pago']"
+    },
+    {
+      "prueba": "Activo con negrita y borde más grueso",
+      "ok": true,
+      "detalle": "activo ['700', '2px'], otro ['400', '1px']"
+    },
+    {
+      "prueba": "Entregados: 20 en la página 1",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "prueba": "Paginador conserva el filtro",
+      "ok": true,
+      "detalle": "http://localhost:8000/mis-pedidos/?estado=entregado&page=2"
+    },
+    {
+      "prueba": "Página 2: 3 entregados",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "prueba": "Chip sigue en Entregados",
+      "ok": true,
+      "detalle": "['Entregados']"
+    },
+    {
+      "prueba": "Sigue sin recarga completa",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "prueba": "Estado vacío de Cancelados",
+      "ok": true,
+      "detalle": "No tienes pedidos cancelados"
+    },
+    {
+      "prueba": "Atrás vuelve a Entregados página 2",
+      "ok": true,
+      "detalle": "http://localhost:8000/mis-pedidos/?estado=entregado&page=2"
+    },
+    {
+      "prueba": "Atrás: chip Entregados",
+      "ok": true,
+      "detalle": "['Entregados']"
+    },
+    {
+      "prueba": "Teclado: el foco se queda en el chip",
+      "ok": true,
+      "detalle": "estado-pagado -> estado-pagado"
+    },
+    {
+      "prueba": "Estado desconocido: Todos",
+      "ok": true,
+      "detalle": "['Todos']"
+    },
+    {
+      "prueba": "Estado desconocido: muestra pedidos",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "prueba": "Sin JavaScript: enlace normal",
+      "ok": true,
+      "detalle": "http://localhost:8000/mis-pedidos/?estado=pagado"
+    },
+    {
+      "prueba": "Sin JavaScript: solo pagados",
+      "ok": true,
+      "detalle": "['Pagado', 'Pagado']"
+    },
+    {
+      "prueba": "Celular: chip Enviados",
+      "ok": true,
+      "detalle": "['Enviados']"
+    },
+    {
+      "prueba": "Sin errores en la consola (CSP, JavaScript)",
+      "ok": false,
+      "detalle": "error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.; error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-biLFinpqYMtWHmXfkA1BPeCY0/fNt46SAZ+BBk5YUog='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.; error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.; error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.; error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-biLFinpqYMtWHmXfkA1BPeCY0/fNt46SAZ+BBk5YUog='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.; error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-biLFinpqYMtWHmXfkA1BPeCY0/fNt46SAZ+BBk5YUog='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.; error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-biLFinpqYMtWHmXfkA1BPeCY0/fNt46SAZ+BBk5YUog='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.; error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-biLFinpqYMtWHmXfkA1BPeCY0/fNt46SAZ+BBk5YUog='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked."
+    }
+  ],
+  "consola": [
+    "error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.",
+    "error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-biLFinpqYMtWHmXfkA1BPeCY0/fNt46SAZ+BBk5YUog='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.",
+    "error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.",
+    "error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.",
+    "error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-biLFinpqYMtWHmXfkA1BPeCY0/fNt46SAZ+BBk5YUog='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.",
+    "error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-biLFinpqYMtWHmXfkA1BPeCY0/fNt46SAZ+BBk5YUog='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.",
+    "error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-biLFinpqYMtWHmXfkA1BPeCY0/fNt46SAZ+BBk5YUog='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked.",
+    "error: Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-biLFinpqYMtWHmXfkA1BPeCY0/fNt46SAZ+BBk5YUog='), or a nonce ('nonce-...') is required to enable inline execution. Note that hashes do not apply to event handlers, style attributes and javascript: navigations unless the 'unsafe-hashes' keyword is present. The action has been blocked."
+  ]
+}
