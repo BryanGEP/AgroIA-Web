@@ -97,8 +97,11 @@ def crear_pedido(request: HttpRequest, direccion_id: int, metodo_pago: str) -> d
     return pedido
 
 
-def pedidos(request: HttpRequest, pagina: int = 1) -> dict:
-    return con_sesion(request, "tienda", "GET", "pedidos/", params={"page": pagina})
+def pedidos(request: HttpRequest, pagina: int = 1, estado: str | None = None) -> dict:
+    params = {"page": pagina}
+    if estado:
+        params["estado"] = estado
+    return con_sesion(request, "tienda", "GET", "pedidos/", params=params)
 
 
 def pedido(request: HttpRequest, pedido_id: int) -> dict:

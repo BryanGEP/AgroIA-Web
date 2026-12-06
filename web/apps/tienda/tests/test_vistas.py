@@ -1,5 +1,7 @@
 """Carrito, checkout y mis pedidos en el gateway (svc-tienda y svc-usuarios simulados)."""
 
+import re
+
 import httpx
 import pytest
 
@@ -436,3 +438,164 @@ def test_mis_pedidos_paginacion(client, servicios, con_sesion):
     # Página 99: como no existe (o no está en la simulación), redirige
     respuesta_pagina_99 = client.get("/mis-pedidos/?page=99")
     assert respuesta_pagina_99.status_code == 200
+
+
+# --- Mis pedidos: filtro por estado ---------------------------------------------------------
+
+
+def pagina_de_pedidos(*pedidos, count=None, siguiente=None):
+    return httpx.Response(
+        200,
+        json={
+            "count": len(pedidos) if count is None else count,
+            "next": siguiente,
+            "previous": None,
+            "results": list(pedidos),
+        },
+    )
+
+
+def responder_pedidos(servicios, respuesta=None):
+    servicios.responder(
+        "GET", "svc-tienda", "/api/v1/pedidos/", respuesta or pagina_de_pedidos(PEDIDO)
+    )
+
+
+def parametros_de_pedidos(servicios) -> list[dict]:
+    return [dict(p.url.params) for p in servicios.de("svc-tienda", "/api/v1/pedidos/")]
+
+
+def chips_activos(html: str) -> list[str]:
+    return re.findall(r'<a [^>]*aria-current="page"[^>]*>([^<]+)</a>', html)
+
+
+def test_mis_pedidos_manda_el_filtro_a_svc_tienda(client, servicios, con_sesion):
+    con_sesion()
+    responder_pedidos(servicios, pagina_de_pedidos({**PEDIDO, "estado": "pagado"}))
+
+    respuesta = client.get("/mis-pedidos/?estado=pagado")
+
+    assert respuesta.status_code == 200
+    assert parametros_de_pedidos(servicios) == [{"page": "1", "estado": "pagado"}]
+    assert chips_activos(respuesta.content.decode()) == ["Pagados"]
+
+
+@pytest.mark.parametrize("estado", ["borrado", "PAGADO", "", "pagado,enviado"])
+def test_mis_pedidos_ignora_un_estado_desconocido(client, servicios, con_sesion, estado):
+    con_sesion()
+    responder_pedidos(servicios)
+
+    respuesta = client.get("/mis-pedidos/", {"estado": estado})
+
+    html = respuesta.content.decode()
+    assert respuesta.status_code == 200
+    assert parametros_de_pedidos(servicios) == [{"page": "1"}]
+    assert "Pedido #12" in html
+    assert chips_activos(html) == ["Todos"]
+
+
+def test_mis_pedidos_sin_filtro_marca_todos_y_ofrece_los_chips(client, servicios, con_sesion):
+    con_sesion()
+    responder_pedidos(servicios)
+
+    html = client.get("/mis-pedidos/").content.decode()
+
+    assert chips_activos(html) == ["Todos"]
+    for estado in ("pendiente", "pagado", "enviado", "entregado", "cancelado"):
+        assert f'href="/mis-pedidos/?estado={estado}"' in html
+    assert 'hx-get="/mis-pedidos/?estado=pagado"' in html
+    assert 'hx-target="#resultados"' in html and 'hx-push-url="true"' in html
+
+
+def test_mis_pedidos_con_htmx_devuelve_solo_el_parcial(client, servicios, con_sesion):
+    con_sesion()
+    responder_pedidos(servicios, pagina_de_pedidos({**PEDIDO, "estado": "enviado"}))
+
+    respuesta = client.get("/mis-pedidos/?estado=enviado", HTTP_HX_REQUEST="true")
+
+    html = respuesta.content.decode()
+    nombres = [t.name for t in respuesta.templates]
+    assert respuesta.status_code == 200
+    assert nombres[0] == "tienda/parciales/_pedidos.html"
+    assert "tienda/mis_pedidos.html" not in nombres and "<html" not in html
+    assert "Pedido #12" in html
+    # Los chips vienen fuera de banda para que el activo cambie con la lista.
+    assert 'hx-swap-oob="true"' in html
+    assert chips_activos(html) == ["Enviados"]
+    assert "HX-Request" in respuesta["Vary"]
+
+
+def test_mis_pedidos_al_restaurar_el_historial_devuelve_la_pagina(client, servicios, con_sesion):
+    con_sesion()
+    responder_pedidos(servicios)
+
+    respuesta = client.get(
+        "/mis-pedidos/?estado=pagado",
+        HTTP_HX_REQUEST="true",
+        HTTP_HX_HISTORY_RESTORE_REQUEST="true",
+    )
+
+    html = respuesta.content.decode()
+    assert "<html" in html
+    assert html.count('id="filtro-estado"') == 1 and 'hx-swap-oob="true"' not in html
+
+
+def test_la_paginacion_de_mis_pedidos_conserva_el_estado(client, servicios, con_sesion):
+    con_sesion()
+    responder_pedidos(
+        servicios,
+        pagina_de_pedidos({**PEDIDO, "estado": "entregado"}, count=45, siguiente="p3"),
+    )
+
+    respuesta = client.get("/mis-pedidos/?estado=entregado&page=2")
+
+    html = respuesta.content.decode()
+    assert parametros_de_pedidos(servicios) == [{"page": "2", "estado": "entregado"}]
+    assert 'aria-label="Páginas de mis pedidos"' in html
+    assert 'href="?estado=entregado&amp;page=3"' in html
+    assert 'hx-get="?estado=entregado&amp;page=1"' in html
+    assert 'rel="prev"' in html and 'rel="next"' in html
+
+
+def test_mis_pedidos_pagina_que_no_existe_vuelve_a_la_primera_con_el_filtro(
+    client, servicios, con_sesion
+):
+    con_sesion()
+    responder_pedidos(servicios, error(404, "no_encontrado", "Página inválida."))
+
+    respuesta = client.get("/mis-pedidos/?estado=cancelado&page=9")
+
+    assert respuesta.status_code == 302
+    assert respuesta["Location"] == "/mis-pedidos/?estado=cancelado"
+
+
+@pytest.mark.parametrize(
+    ("estado", "titulo"),
+    [
+        ("pendiente", "No tienes pedidos pendientes de pago"),
+        ("pagado", "No tienes pedidos pagados"),
+        ("enviado", "No tienes pedidos enviados"),
+        ("entregado", "No tienes pedidos entregados"),
+        ("cancelado", "No tienes pedidos cancelados"),
+    ],
+)
+def test_mis_pedidos_estado_vacio_propio_del_filtro(client, servicios, con_sesion, estado, titulo):
+    con_sesion()
+    responder_pedidos(servicios, pagina_de_pedidos())
+
+    html = client.get("/mis-pedidos/", {"estado": estado}).content.decode()
+
+    assert titulo in html
+    assert "Todavía no tienes pedidos" not in html
+    assert "Ver todos tus pedidos" in html and 'href="/mis-pedidos/"' in html
+
+
+def test_mis_pedidos_sin_pedidos_ni_filtro_conserva_el_estado_vacio_general(
+    client, servicios, con_sesion
+):
+    con_sesion()
+    responder_pedidos(servicios, pagina_de_pedidos())
+
+    html = client.get("/mis-pedidos/").content.decode()
+
+    assert "Todavía no tienes pedidos" in html and "Ir al catálogo" in html

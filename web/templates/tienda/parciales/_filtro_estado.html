@@ -1,0 +1,14 @@
+{% comment %} Chips para filtrar «Mis pedidos» por estado. Sin JavaScript son enlaces; con HTMX
+   cambian solo #resultados y la URL. La respuesta de HTMX los trae otra vez fuera de banda
+   (oob) para que aria-current siga al filtro; cada chip tiene id para que HTMX le devuelva el
+   foco. El activo se distingue también por el borde y la letra, no solo por el color.
+   Parámetros: estado, estados, oob. {% endcomment %}
+{% url 'tienda:mis_pedidos' as mis_pedidos %}
+<nav id="filtro-estado" aria-label="Filtrar por estado" class="mb-6"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <ul data-desplazar-al-foco class="-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-2 pt-2 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+    <li class="shrink-0 snap-start"><a id="estado-todos" href="{{ mis_pedidos }}" hx-get="{{ mis_pedidos }}" hx-target="#resultados" hx-push-url="true" hx-indicator="#cargando" class="btn btn-sm h-10 rounded-full {% if not estado %}btn-primary border-2 border-base-content font-bold{% else %}border-base-300 bg-tarjeta font-normal{% endif %}"{% if not estado %} aria-current="page"{% endif %}>Todos</a></li>
+    {% for valor, etiqueta, vacio in estados %}
+      <li class="shrink-0 snap-start"><a id="estado-{{ valor }}" href="{{ mis_pedidos }}?estado={{ valor }}" hx-get="{{ mis_pedidos }}?estado={{ valor }}" hx-target="#resultados" hx-push-url="true" hx-indicator="#cargando" class="btn btn-sm h-10 rounded-full {% if estado == valor %}btn-primary border-2 border-base-content font-bold{% else %}border-base-300 bg-tarjeta font-normal{% endif %}"{% if estado == valor %} aria-current="page"{% endif %}>{{ etiqueta }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
