@@ -3,7 +3,6 @@
 import httpx
 import pytest
 
-from apps.cuentas.servicios import ErrorApi
 from tests.servicios_falsos import USUARIO_ID, error, par
 
 pytestmark = pytest.mark.django_db
@@ -601,15 +600,6 @@ def test_marcar_predeterminada_con_error_lo_muestra_sin_javascript(client, servi
     assert "No encontramos la dirección." in respuesta.content.decode()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Con HTMX, si svc-usuarios rechaza marcar como predeterminada o borrar, la vista "
-        "guarda el error con messages.error pero solo devuelve el parcial de direcciones, "
-        "que no muestra mensajes: la persona no ve ningún aviso (aparece hasta la siguiente "
-        "página completa)."
-    ),
-)
 @pytest.mark.parametrize(
     ("metodo", "accion"),
     [("PATCH", "predeterminada"), ("DELETE", "borrar")],
@@ -626,8 +616,26 @@ def test_error_con_htmx_se_ve_en_la_respuesta(client, servicios, con_sesion, met
 
     respuesta = client.post(f"/mi-cuenta/direcciones/5/{accion}/", HTTP_HX_REQUEST="true")
 
+    html = respuesta.content.decode()
     assert respuesta.status_code == 200
-    assert "No encontramos la dirección." in respuesta.content.decode()
+    assert plantillas(respuesta)[0] == PARCIAL_DIRECCIONES
+    assert 'role="alert"' in html and "No encontramos la dirección." in html
+    assert "Camino a La Palma" in html  # la lista sigue ahí
+    # No se guarda también como mensaje: no debe repetirse en la siguiente página.
+    assert "No encontramos la dirección." not in client.get("/mi-cuenta/").content.decode()
+
+
+def test_con_htmx_si_svc_usuarios_cae_se_ve_el_aviso_y_no_da_500(client, servicios, con_sesion):
+    con_sesion()
+    servicios.caidos.add("svc-usuarios")
+
+    respuesta = client.post("/mi-cuenta/direcciones/5/predeterminada/", HTTP_HX_REQUEST="true")
+
+    html = respuesta.content.decode()
+    assert respuesta.status_code == 200
+    assert "El servicio de cuentas no está disponible" in html
+    # Sin la lista no se dice que no hay direcciones.
+    assert "Todavía no tienes direcciones" not in html
 
 
 def test_borrar_direccion_con_htmx_devuelve_solo_el_parcial(client, servicios, con_sesion):
@@ -649,23 +657,17 @@ def test_borrar_direccion_con_htmx_devuelve_solo_el_parcial(client, servicios, c
     assert [p.method for p in servicios.de("svc-usuarios")] == ["DELETE", "GET"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=ErrorApi,
-    reason=(
-        "_mi_cuenta (apps/cuentas/views.py) llama a servicios.perfil y servicios.direcciones "
-        "sin atrapar ErrorApi: con svc-usuarios caído la excepción llega hasta Django y la "
-        "página responde 500 en lugar de avisar que el servicio no está disponible."
-    ),
-)
 def test_mi_cuenta_con_svc_usuarios_caido_no_da_500(client, servicios, con_sesion):
     con_sesion()
     servicios.caidos.add("svc-usuarios")
 
     respuesta = client.get("/mi-cuenta/")
 
+    html = respuesta.content.decode()
     assert respuesta.status_code == 503
-    assert "El servicio de cuentas no está disponible" in respuesta.content.decode()
+    assert "No pudimos cargar tu cuenta" in html
+    assert "El servicio de cuentas no está disponible" in html
+    assert 'href="/mi-cuenta/"' in html  # botón para intentar de nuevo
 
 
 def test_pantallas_sin_lenguaje_del_proyecto_escolar(client):

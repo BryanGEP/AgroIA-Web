@@ -215,13 +215,28 @@ def restablecer(request: HttpRequest, uid: str, token: str) -> HttpResponse:
 
 
 def _mi_cuenta(request: HttpRequest, perfil_form=None, direccion_form=None, status=200):
-    perfil = servicios.perfil(request)
+    try:
+        perfil = servicios.perfil(request)
+        direcciones = servicios.direcciones(request)
+    except ErrorApi as error:
+        # Sin el perfil no hay página que mostrar: el aviso con la opción de reintentar.
+        return render(
+            request,
+            "cuentas/aviso.html",
+            {
+                "titulo": "No pudimos cargar tu cuenta",
+                "texto": error.mensaje,
+                "enlace": reverse("cuentas:mi_cuenta"),
+                "accion": "Intentar de nuevo",
+            },
+            status=error.estado if error.estado >= 500 else 503,
+        )
     contexto = {
         "perfil": perfil,
         "formulario_perfil": perfil_form
         or Perfil(initial={c: perfil.get(c, "") for c in ("nombre", "apellidos", "telefono")}),
         "formulario_direccion": direccion_form or Direccion(),
-        "direcciones": servicios.direcciones(request),
+        "direcciones": direcciones,
     }
     return render(request, "cuentas/mi_cuenta.html", contexto, status=status)
 
@@ -243,16 +258,24 @@ def mi_cuenta(request: HttpRequest) -> HttpResponse:
     return _mi_cuenta(request, perfil_form=formulario, status=400)
 
 
-def _lista_de_direcciones(request: HttpRequest, formulario=None, status=200) -> HttpResponse:
+def _lista_de_direcciones(
+    request: HttpRequest, formulario=None, status=200, error: str = ""
+) -> HttpResponse:
     """Con HTMX solo la sección de direcciones; sin JavaScript, la página completa.
 
-    Con HTMX los errores del formulario responden 200: HTMX 2 no reemplaza el contenido
-    cuando la respuesta es 4xx, y el formulario con sus errores debe verse.
+    Con HTMX los errores responden 200: HTMX 2 no reemplaza el contenido cuando la
+    respuesta es 4xx, y el formulario con sus errores debe verse. El parcial no muestra los
+    mensajes de Django, así que el error de una acción llega en `error`.
     """
     if request.htmx:
+        try:
+            direcciones = servicios.direcciones(request)
+        except ErrorApi as error_lista:
+            direcciones, error = [], error or error_lista.mensaje
         contexto = {
-            "direcciones": servicios.direcciones(request),
+            "direcciones": direcciones,
             "formulario_direccion": formulario or Direccion(),
+            "error_direcciones": error,
         }
         return render(request, "cuentas/parciales/_direcciones.html", contexto)
     if status == 200:
@@ -282,7 +305,7 @@ def borrar_direccion(request: HttpRequest, direccion_id: int) -> HttpResponse:
     try:
         servicios.borrar_direccion(request, direccion_id)
     except ErrorApi as error:
-        messages.error(request, error.mensaje)
+        return _error_de_direccion(request, error)
     else:
         if not request.htmx:
             messages.success(request, "Borramos la dirección.")
@@ -295,7 +318,15 @@ def predeterminada(request: HttpRequest, direccion_id: int) -> HttpResponse:
     try:
         servicios.marcar_predeterminada(request, direccion_id)
     except ErrorApi as error:
-        messages.error(request, error.mensaje)
+        return _error_de_direccion(request, error)
+    return _lista_de_direcciones(request)
+
+
+def _error_de_direccion(request: HttpRequest, error: ErrorApi) -> HttpResponse:
+    """Con HTMX el error va dentro del parcial; sin JavaScript, como mensaje de la página."""
+    if request.htmx:
+        return _lista_de_direcciones(request, error=error.mensaje)
+    messages.error(request, error.mensaje)
     return _lista_de_direcciones(request)
 
 

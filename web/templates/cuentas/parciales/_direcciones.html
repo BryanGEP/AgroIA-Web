@@ -1,6 +1,7 @@
 {% comment %} Lista de direcciones y formulario para agregar una. Con HTMX, cada acción
    reemplaza solo este bloque (#lista-direcciones); sin JavaScript, recarga la página. {% endcomment %}
 <div id="lista-direcciones" class="flex flex-col gap-6">
+  {% if error_direcciones %}<div class="alert alert-error" role="alert"><span>{{ error_direcciones }}</span></div>{% endif %}
   {% if direcciones %}
     <ul class="grid gap-3 sm:grid-cols-2">
       {% for direccion in direcciones %}
@@ -31,7 +32,7 @@
         </li>
       {% endfor %}
     </ul>
-  {% else %}
+  {% elif not error_direcciones %}
     {% include "componentes/estado_vacio.html" with titulo="Todavía no tienes direcciones" texto="Agrega una para recibir tus pedidos." %}
   {% endif %}
 
