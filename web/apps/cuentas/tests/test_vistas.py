@@ -3,6 +3,7 @@
 import httpx
 import pytest
 
+from apps.cuentas.servicios import ErrorApi
 from tests.servicios_falsos import USUARIO_ID, error, par
 
 pytestmark = pytest.mark.django_db
@@ -504,6 +505,167 @@ def test_borrar_direccion_sin_javascript_vuelve_a_mi_cuenta(client, servicios, c
     respuesta = client.post("/mi-cuenta/direcciones/3/borrar/")
 
     assert respuesta.status_code == 302 and respuesta["Location"] == "/mi-cuenta/#direcciones"
+
+
+PARCIAL_DIRECCIONES = "cuentas/parciales/_direcciones.html"
+OTRA_DIRECCION = {
+    **DIRECCION,
+    "id": 5,
+    "alias": "Bodega",
+    "calle": "Av. Lázaro Cárdenas",
+    "numero": "120",
+    "predeterminada": False,
+}
+
+
+def plantillas(respuesta) -> list[str]:
+    return [t.name for t in respuesta.templates]
+
+
+def responder_predeterminada(servicios, respuesta=None):
+    servicios.responder(
+        "PATCH",
+        "svc-usuarios",
+        "/api/v1/usuarios/yo/direcciones/5/",
+        respuesta or httpx.Response(200, json={**OTRA_DIRECCION, "predeterminada": True}),
+    )
+
+
+def test_agregar_direccion_con_htmx_usa_solo_el_parcial(client, servicios, con_sesion):
+    con_sesion()
+    responder_mi_cuenta(servicios, direcciones=[DIRECCION, OTRA_DIRECCION])
+    servicios.responder(
+        "POST",
+        "svc-usuarios",
+        "/api/v1/usuarios/yo/direcciones/",
+        httpx.Response(201, json=OTRA_DIRECCION),
+    )
+    datos = {
+        k: OTRA_DIRECCION[k]
+        for k in ("alias", "calle", "numero", "colonia", "municipio", "estado", "codigo_postal")
+    }
+
+    respuesta = client.post("/mi-cuenta/direcciones/", datos, HTTP_HX_REQUEST="true")
+
+    assert respuesta.status_code == 200
+    assert PARCIAL_DIRECCIONES in plantillas(respuesta)
+    assert "cuentas/mi_cuenta.html" not in plantillas(respuesta)
+    assert "Av. Lázaro Cárdenas" in respuesta.content.decode()
+    (enviado,) = [p for p in servicios.de("svc-usuarios") if p.method == "POST"]
+    assert servicios.cuerpo(enviado)["calle"] == "Av. Lázaro Cárdenas"
+
+
+def test_marcar_predeterminada_sin_javascript_vuelve_a_mi_cuenta(client, servicios, con_sesion):
+    con_sesion()
+    responder_predeterminada(servicios)
+
+    respuesta = client.post("/mi-cuenta/direcciones/5/predeterminada/")
+
+    assert respuesta.status_code == 302 and respuesta["Location"] == "/mi-cuenta/#direcciones"
+    (peticion,) = [p for p in servicios.de("svc-usuarios") if p.method == "PATCH"]
+    assert peticion.url.path == "/api/v1/usuarios/yo/direcciones/5/"
+    assert servicios.cuerpo(peticion) == {"predeterminada": True}
+
+
+def test_marcar_predeterminada_con_htmx_devuelve_solo_la_lista(client, servicios, con_sesion):
+    con_sesion()
+    responder_predeterminada(servicios)
+    responder_mi_cuenta(
+        servicios,
+        direcciones=[
+            {**DIRECCION, "predeterminada": False},
+            {**OTRA_DIRECCION, "predeterminada": True},
+        ],
+    )
+
+    respuesta = client.post("/mi-cuenta/direcciones/5/predeterminada/", HTTP_HX_REQUEST="true")
+
+    html = respuesta.content.decode()
+    assert respuesta.status_code == 200
+    assert plantillas(respuesta)[0] == PARCIAL_DIRECCIONES
+    assert "cuentas/mi_cuenta.html" not in plantillas(respuesta)
+    assert 'id="lista-direcciones"' in html and "<html" not in html
+    # La lista nueva: ahora la Huerta (id 3) es la que ofrece el botón.
+    assert "/mi-cuenta/direcciones/3/predeterminada/" in html
+    assert "/mi-cuenta/direcciones/5/predeterminada/" not in html
+
+
+def test_marcar_predeterminada_con_error_lo_muestra_sin_javascript(client, servicios, con_sesion):
+    con_sesion()
+    responder_mi_cuenta(servicios)
+    responder_predeterminada(servicios, error(404, "no_encontrado", "No encontramos la dirección."))
+
+    respuesta = client.post("/mi-cuenta/direcciones/5/predeterminada/", follow=True)
+
+    assert respuesta.redirect_chain == [("/mi-cuenta/#direcciones", 302)]
+    assert "No encontramos la dirección." in respuesta.content.decode()
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Con HTMX, si svc-usuarios rechaza marcar como predeterminada o borrar, la vista "
+        "guarda el error con messages.error pero solo devuelve el parcial de direcciones, "
+        "que no muestra mensajes: la persona no ve ningún aviso (aparece hasta la siguiente "
+        "página completa)."
+    ),
+)
+@pytest.mark.parametrize(
+    ("metodo", "accion"),
+    [("PATCH", "predeterminada"), ("DELETE", "borrar")],
+)
+def test_error_con_htmx_se_ve_en_la_respuesta(client, servicios, con_sesion, metodo, accion):
+    con_sesion()
+    responder_mi_cuenta(servicios)
+    servicios.responder(
+        metodo,
+        "svc-usuarios",
+        "/api/v1/usuarios/yo/direcciones/5/",
+        error(404, "no_encontrado", "No encontramos la dirección."),
+    )
+
+    respuesta = client.post(f"/mi-cuenta/direcciones/5/{accion}/", HTTP_HX_REQUEST="true")
+
+    assert respuesta.status_code == 200
+    assert "No encontramos la dirección." in respuesta.content.decode()
+
+
+def test_borrar_direccion_con_htmx_devuelve_solo_el_parcial(client, servicios, con_sesion):
+    con_sesion()
+    servicios.responder(
+        "DELETE", "svc-usuarios", "/api/v1/usuarios/yo/direcciones/3/", httpx.Response(204)
+    )
+    responder_mi_cuenta(servicios, direcciones=[])
+
+    respuesta = client.post("/mi-cuenta/direcciones/3/borrar/", HTTP_HX_REQUEST="true")
+
+    html = respuesta.content.decode()
+    assert respuesta.status_code == 200
+    assert plantillas(respuesta)[0] == PARCIAL_DIRECCIONES
+    assert "cuentas/mi_cuenta.html" not in plantillas(respuesta)
+    assert "base.html" not in plantillas(respuesta)
+    assert 'id="lista-direcciones"' in html and "<html" not in html
+    assert "Todavía no tienes direcciones" in html
+    assert [p.method for p in servicios.de("svc-usuarios")] == ["DELETE", "GET"]
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=ErrorApi,
+    reason=(
+        "_mi_cuenta (apps/cuentas/views.py) llama a servicios.perfil y servicios.direcciones "
+        "sin atrapar ErrorApi: con svc-usuarios caído la excepción llega hasta Django y la "
+        "página responde 500 en lugar de avisar que el servicio no está disponible."
+    ),
+)
+def test_mi_cuenta_con_svc_usuarios_caido_no_da_500(client, servicios, con_sesion):
+    con_sesion()
+    servicios.caidos.add("svc-usuarios")
+
+    respuesta = client.get("/mi-cuenta/")
+
+    assert respuesta.status_code == 503
+    assert "El servicio de cuentas no está disponible" in respuesta.content.decode()
 
 
 def test_pantallas_sin_lenguaje_del_proyecto_escolar(client):
