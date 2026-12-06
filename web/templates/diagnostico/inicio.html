@@ -31,7 +31,7 @@
         {% for error in formulario.imagen.errors %}<p class="text-sm text-error" role="alert">{{ error }}</p>{% endfor %}
       </div>
       <figure x-show="lista" x-cloak class="overflow-hidden rounded-box border border-base-300 bg-base-100">
-        <img :src="url" alt="Vista previa de la foto que vas a enviar" class="max-h-80 w-full object-contain">
+        <img :src="url" alt="Vista previa de la foto que vas a enviar" width="800" height="600" loading="lazy" class="h-auto max-h-80 w-full object-contain">
       </figure>
       <div class="flex items-center gap-3">
         <button type="submit" class="btn btn-primary btn-lg">Analizar foto</button>
