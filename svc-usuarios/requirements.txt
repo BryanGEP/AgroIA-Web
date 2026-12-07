@@ -4,7 +4,7 @@ Django==5.2.18
 djangorestframework==3.18.3
 drf-spectacular==0.30.0
 django-filter==26.2
-psycopg[binary]==3.3.6
+psycopg[binary]==3.3.9
 
 # Validación de JWT (agroia_comun). Mismas versiones que comun/pyproject.toml.
 djangorestframework-simplejwt==5.5.1
