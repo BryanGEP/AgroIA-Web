@@ -39,9 +39,35 @@
       </div>
     </form>
 
-    <div id="resultado" aria-live="polite">
+        <div id="resultado" aria-live="polite">
       {% include "diagnostico/parciales/_resultado.html" %}
     </div>
+  </div>
+
+  <!-- AQUÍ VA LA GUÍA DE CONSEJOS -->
+  <div class="mt-6 rounded-box border border-base-300 bg-tarjeta p-5">
+    <h2 class="text-xl font-semibold mb-3">Consejos para una buena foto</h2>
+    <ul class="list-disc pl-5 space-y-2 text-suave">
+      <li>Toma la foto con luz natural, evitando sombras duras.</li>
+      <li>Enfoca una sola hoja o fruto, de cerca y sin filtros.</li>
+      <li>Asegúrate de que la parte afectada se vea claramente.</li>
+      <li>No uses flash ni aumentes el zoom digital.</li>
+        </ul>
+    <p class="mt-6 text-sm font-semibold text-suave">¿Qué significa cada resultado?</p>
+    <ul class="mt-2 space-y-2 text-sm text-suave">
+      <li class="flex items-center gap-2">
+        <span class="badge badge-success">Sano</span> No se detectan signos de enfermedad.
+      </li>
+      <li class="flex items-center gap-2">
+        <span class="badge badge-warning">Roña</span> Manchas costrosas en hojas y frutos.
+      </li>
+      <li class="flex items-center gap-2">
+        <span class="badge badge-error">Antracnosis</span> Lesiones oscuras y hundidas.
+      </li>
+    </ul>
+    <p class="mt-4 text-sm text-suave">
+      ¿Tienes dudas? <a href="{% url 'agroia:inicio' %}" class="link link-primary">Pregúntale a AgroIA</a>.
+    </p>
   </div>
 </div>
 {% endblock %}
