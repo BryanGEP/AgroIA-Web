@@ -32,4 +32,6 @@ COPY --chown=agroia:agroia svc-tienda/ .
 USER agroia
 EXPOSE 8000
 
-CMD ["sh", "-c", "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"]
+# Producción (BK-05): gunicorn. En desarrollo, docker-compose.override.yml lo cambia por
+# runserver con autorreload. `exec` para que SIGTERM llegue a gunicorn y cierre con calma.
+CMD ["sh", "-c", "python manage.py migrate && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --worker-class gthread --workers ${GUNICORN_WORKERS:-2} --threads ${GUNICORN_HILOS:-4} --timeout 60"]

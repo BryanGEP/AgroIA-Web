@@ -53,6 +53,20 @@ docker compose exec svc-usuarios python manage.py cargar_usuarios_demo
 
 **¿Ya tenías el proyecto y bajas la rama de la Entrega 3?** El id de los usuarios pasó a UUID: reinicia los datos de prueba una vez con los pasos del [README de svc-usuarios](svc-usuarios/README.md#al-bajar-la-rama-de-la-entrega-3-feate3-identidad-reiniciar-los-datos-de-prueba) (vaciar `usuarios_db` y las colecciones de MongoDB y reconstruir). No uses `docker compose down -v`: borraría también el catálogo, la base de conocimiento del agente y el modelo descargado.
 
+### Desarrollo y producción
+
+El mismo `docker-compose.yml` sirve para las dos formas de arrancar (BK-05):
+
+| Modo | Comando | Qué corre |
+|---|---|---|
+| Desarrollo | `docker compose up --build` | Lee también `docker-compose.override.yml`: `runserver` y `uvicorn --reload`, con el código montado (los cambios se ven sin reconstruir). |
+| Producción | `docker compose -f docker-compose.yml up --build -d` | Ignora el override: gunicorn (Django) y uvicorn sin `--reload` (svc-ia), con el código dentro de la imagen. |
+
+- gunicorn usa workers `gthread`: `GUNICORN_WORKERS` (2 por defecto) y `GUNICORN_HILOS` (4). El `--timeout 60` queda por encima de `IA_TIMEOUT` (50 s).
+- `svc-ia` corre con un solo proceso a propósito: guarda en memoria el registro de solicitudes y el clasificador ONNX.
+- `web` sirve sus archivos estáticos con WhiteNoise (`collectstatic` corre al arrancar); en desarrollo los sirve `runserver`.
+- Para comprobar el modo: `docker compose ps` muestra el comando de cada contenedor (sin `runserver` ni `--reload` en producción).
+
 ### Base de conocimiento del agente
 
 El agente responde las preguntas técnicas buscando en su base de conocimiento (11 documentos sobre enfermedades, riego, suelo y manejo del aguacate, que vienen dentro de su imagen) y devuelve las fuentes que usó. Esa base vive en el contenedor `agente-db` (PostgreSQL con pgvector) y se llena con el paso 4:
