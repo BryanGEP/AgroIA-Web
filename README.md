@@ -251,6 +251,8 @@ docker compose logs -f <servicio>               # ver logs de un servicio
 
 El código está montado como volumen: los cambios se ven sin reconstruir la imagen. Solo hay que usar `--build` cuando cambian los `requirements*.txt` o un `Dockerfile`.
 
+**Los contenedores propios no corren como root.** Los cinco `Dockerfile` crean el usuario `agroia` (UID 1000) y arrancan con él; `docker compose exec web whoami` responde `agroia`. Las imágenes de terceros (`postgres`, `mongo`, `redis`, `agente-db` y `agente`) se quedan como las publica su fabricante. En Linux, si tu usuario no es el 1000, reconstruye con `docker compose build --build-arg UID_USUARIO=$(id -u)` para que los archivos creados en las carpetas montadas (`media/`, el CSS de Tailwind) sean tuyos. Si el servicio no puede leer una llave, revisa que `infra/llaves/*.pem` las pueda leer ese usuario.
+
 **En Windows, después de cambiar de rama o hacer `pull`, reinicia los servicios.** Con Docker Desktop en Windows, los volúmenes montados no siempre le avisan al contenedor que un archivo cambió, y el autorreload de Django (y el de uvicorn en svc-ia) puede quedarse con una versión anterior del código. Pasa sobre todo cuando muchos archivos cambian de golpe. **El síntoma típico: una ruta nueva responde 404** aunque esté en el código (por ejemplo, `POST /api/v1/conversaciones/<id>/preguntar/` con la página «Page not found» de Django). Se arregla reiniciando los servicios propios y los procesos de eventos:
 
 ```powershell
