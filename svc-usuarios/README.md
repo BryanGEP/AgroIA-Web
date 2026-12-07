@@ -100,7 +100,46 @@ Todos salen de `apps/usuarios/correos.py`, con versión `.txt` y `.html` en `app
 docker compose logs -f svc-usuarios-eventos
 ```
 
-Ese log de consola sí muestra los enlaces con su token: es solo para desarrollo. Para la demo con correos reales se configuran las variables `EMAIL_*` en `.env` (por ejemplo, una cuenta de Gmail con contraseña de aplicación) y se prueba con `python manage.py sendtestemail tu@correo.com`. Si el envío falla, se registra el error (sin el contenido) y la petición sigue.
+Ese log de consola sí muestra los enlaces con su token: es solo para desarrollo. Para la demo con correos reales se configuran las variables `EMAIL_*` en `.env` (abajo, con Brevo) y se prueba con `python manage.py sendtestemail tu@correo.com`. Si el envío falla, se registra el error (sin el contenido) y la petición sigue.
+
+### Correos reales con Brevo (SMTP)
+
+Brevo tiene un servidor SMTP (`smtp-relay.brevo.com`). No hace falta cambiar código: `docker-compose.yml` ya pasa las variables `EMAIL_*` a `svc-usuarios` y a `svc-usuarios-eventos`, que es el que envía los correos.
+
+1. En Brevo, en **Senders, Domains & Dedicated IPs → Senders**, agrega y verifica el correo que va a aparecer como remitente. Brevo no envía con un remitente sin verificar.
+2. En **SMTP & API → SMTP**, copia el **inicio de sesión SMTP** (termina en `@smtp-brevo.com`) y genera una **clave SMTP**. La clave SMTP no es la API key.
+3. En tu `.env` (nunca en el repositorio):
+
+   ```dotenv
+   EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+   EMAIL_HOST=smtp-relay.brevo.com
+   EMAIL_PORT=587
+   EMAIL_USE_TLS=True
+   EMAIL_HOST_USER=<inicio de sesión SMTP>
+   EMAIL_HOST_PASSWORD=<clave SMTP>
+   DEFAULT_FROM_EMAIL="AgroIA <remitente-verificado@ejemplo.com>"
+   ```
+
+4. Vuelve a crear los dos contenedores para que lean el `.env` (`restart` no lo vuelve a leer):
+
+   ```powershell
+   docker compose up -d svc-usuarios svc-usuarios-eventos
+   ```
+
+5. Prueba el envío y luego el flujo completo (registrarte con un correo tuyo y abrir el enlace):
+
+   ```powershell
+   docker compose exec svc-usuarios python manage.py sendtestemail tu@correo.com
+   docker compose logs -f svc-usuarios-eventos
+   ```
+
+   Con SMTP el log ya no muestra el correo: solo `evento_procesado`. Si Brevo lo rechaza, aparece el reintento con `ErrorDeEnvio` (solo la clase del error, sin destinatario) y, al agotar los reintentos, el evento pasa a fallidos y se puede reprocesar (ver «Eventos y correos»).
+
+Notas:
+
+- El plan gratuito de Brevo tiene un límite diario de envíos; para la demo sobra.
+- Con un remitente de un correo gratuito (Gmail, Outlook…), algunos buzones mandan el mensaje a spam porque el dominio no autoriza a Brevo a enviar en su nombre. Si pasa, revisa la carpeta de spam o verifica un dominio propio en Brevo.
+- Para volver a la consola, regresa `EMAIL_BACKEND` a `django.core.mail.backends.console.EmailBackend` y repite el paso 4.
 
 ## Bloqueo por intentos
 

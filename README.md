@@ -181,7 +181,7 @@ docker compose exec -it svc-contenido python -m agroia_comun.eventos descartar -
 docker compose logs -f svc-contenido-eventos svc-usuarios-eventos svc-ia-worker
 ```
 
-**Los correos en desarrollo** (backend de consola) se imprimen en `docker compose logs svc-usuarios-eventos`: el enlace de verificación o de recuperación se copia de ahí.
+**Los correos en desarrollo** (backend de consola) se imprimen en `docker compose logs svc-usuarios-eventos`: el enlace de verificación o de recuperación se copia de ahí. Para que lleguen de verdad al buzón, configura el SMTP de Brevo en tu `.env`: pasos en [`svc-usuarios/README.md`](svc-usuarios/README.md#correos-reales-con-brevo-smtp).
 
 **Prueba de punta a punta:** [`infra/prueba_eventos.py`](infra/prueba_eventos.py) comprueba, con el sistema levantado:
 1. un registro por el gateway llega a la bitácora;
