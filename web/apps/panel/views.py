@@ -21,6 +21,7 @@ from apps.panel import servicios
 from apps.panel.bitacora import TIPOS
 from apps.panel.forms import Categoria, Producto
 from apps.panel.servicios import ESTADOS
+from apps.cuentas.servicios import con_sesion
 
 ADMIN = "administrador"
 
@@ -486,3 +487,24 @@ def eventos(request: HttpRequest) -> HttpResponse:
         contexto["error"] = error.mensaje
     plantilla = "panel/parciales/_eventos.html" if request.htmx else "panel/eventos.html"
     return render(request, plantilla, contexto)
+
+
+@rol_requerido(ADMIN)
+@require_POST
+def evento_reprocesar(request: HttpRequest, evento_id: str) -> HttpResponse:
+    try:
+        con_sesion(request, "contenido", "POST", "eventos/reprocesar/", json={'evento_id': evento_id})
+        messages.success(request, 'Evento reprocesado correctamente.')
+    except Exception as e:
+        messages.error(request, f'Error al reprocesar: {e}')
+    return redirect('panel:eventos')
+
+@rol_requerido(ADMIN)
+@require_POST
+def evento_descartar(request: HttpRequest, evento_id: str) -> HttpResponse:
+    try:
+        con_sesion(request, "contenido", "POST", "eventos/descartar/", json={'evento_id': evento_id})
+        messages.success(request, 'Evento descartado correctamente.')
+    except Exception as e:
+        messages.error(request, f'Error al descartar: {e}')
+    return redirect('panel:eventos')

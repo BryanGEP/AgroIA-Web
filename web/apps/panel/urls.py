@@ -31,4 +31,14 @@ urlpatterns = [
     path("administracion/usuarios/<uuid:usuario_id>/rol/", views.cambiar_rol, name="rol"),
     path("administracion/bitacora/", views.bitacora, name="bitacora"),
     path("administracion/eventos/", views.eventos, name="eventos"),
+    path(
+        "administracion/eventos/<str:evento_id>/reprocesar/",
+        views.evento_reprocesar,
+        name="evento_reprocesar",
+    ),
+    path(
+        "administracion/eventos/<str:evento_id>/descartar/",
+        views.evento_descartar,
+        name="evento_descartar",
+    ),
 ]
