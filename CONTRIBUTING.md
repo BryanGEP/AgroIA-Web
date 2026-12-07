@@ -70,6 +70,8 @@ Esa es la forma oficial y la que se revisa en el PR. Si tienes el entorno virtua
 
 Después revisa en el navegador o en `/api/docs/` que todo funcione. Si tu cambio es solo de documentación, revisa que los enlaces funcionen.
 
+Además, cada PR hacia `develop` o `main` corre la integración continua ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): `ruff check`, `ruff format --check` y `pytest` de `web`, `svc-usuarios`, `svc-tienda`, `svc-contenido`, `svc-ia`, `comun` e `infra`, con un check por cada uno al final del PR. Si alguno sale en rojo, da clic en **Details** para ver el error, corrígelo en tu rama y vuelve a hacer `git push`: el CI corre otra vez solo.
+
 ### 4. Sube tu rama
 
 ```powershell

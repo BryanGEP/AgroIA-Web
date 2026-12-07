@@ -1,0 +1,131 @@
+# Integración continua (BK-02): ruff y pytest en cada servicio, en comun y en infra.
+#
+# Un check por servicio (matriz). Las pruebas no dependen de otros contenedores: Redis y
+# MongoDB están simulados (fakeredis, mongomock), el agente y los servicios se simulan con
+# responses o httpx.MockTransport, y las llaves JWT se generan al vuelo con
+# agroia_comun.pruebas. Los servicios con PostgreSQL usan un contenedor de GitHub Actions
+# que solo vive durante el job; su contraseña no es un secreto.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un push nuevo al mismo PR cancela la corrida anterior.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    name: ${{ matrix.nombre }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nombre: web
+            carpeta: web
+            comun: "./comun[django]"
+            requisitos: web/requirements-dev.txt
+            postgres: postgres:16
+            pytest: pytest
+          - nombre: svc-usuarios
+            carpeta: svc-usuarios
+            comun: "./comun[django]"
+            requisitos: svc-usuarios/requirements-dev.txt
+            postgres: postgres:16
+            pytest: pytest
+          - nombre: svc-tienda
+            carpeta: svc-tienda
+            comun: "./comun[django]"
+            requisitos: svc-tienda/requirements-dev.txt
+            postgres: postgres:16
+            pytest: pytest
+          - nombre: svc-contenido
+            carpeta: svc-contenido
+            comun: "./comun[django]"
+            requisitos: svc-contenido/requirements-dev.txt
+            postgres: ""
+            pytest: pytest
+          # svc-ia (FastAPI) instala solo el núcleo de comun, sin Django ni DRF.
+          - nombre: svc-ia
+            carpeta: svc-ia
+            comun: "./comun"
+            requisitos: svc-ia/requirements-dev.txt
+            postgres: ""
+            pytest: pytest
+          # comun se prueba con Django, DRF y fakeredis, como dentro de svc-tienda.
+          - nombre: comun
+            carpeta: comun
+            comun: "./comun[django]"
+            requisitos: svc-tienda/requirements-dev.txt
+            postgres: ""
+            pytest: pytest
+          # La matriz de accesos usa httpx (de web), PyJWT y cryptography (de comun).
+          - nombre: infra
+            carpeta: infra
+            comun: "./comun"
+            requisitos: web/requirements-dev.txt
+            postgres: ""
+            pytest: python -m pytest tests
+
+    services:
+      postgres:
+        # Vacío en los que no usan PostgreSQL: el contenedor no se inicia.
+        image: ${{ matrix.postgres }}
+        env:
+          POSTGRES_USER: agroia
+          POSTGRES_PASSWORD: solo-para-ci
+          POSTGRES_DB: agroia_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U agroia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Las lee settings_pruebas.py (con setdefault) en los servicios con PostgreSQL.
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: agroia
+      POSTGRES_PASSWORD: solo-para-ci
+      POSTGRES_DB: agroia_ci
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            ${{ matrix.requisitos }}
+            comun/pyproject.toml
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "${{ matrix.comun }}" -r "${{ matrix.requisitos }}"
+
+      # ruff toma la configuración de ruff.toml, en la raíz del repo.
+      - name: ruff check
+        working-directory: ${{ matrix.carpeta }}
+        run: ruff check . --output-format=github
+
+      - name: ruff format
+        working-directory: ${{ matrix.carpeta }}
+        run: ruff format --check .
+
+      - name: pytest
+        working-directory: ${{ matrix.carpeta }}
+        run: ${{ matrix.pytest }}
