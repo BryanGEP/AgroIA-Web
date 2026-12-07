@@ -1,4 +1,5 @@
-# Integración continua (BK-02): ruff y pytest en cada servicio, en comun y en infra.
+# Integración continua: ruff y pytest en cada servicio, en comun y en infra (BK-02) y
+# auditoría de dependencias vulnerables (BK-43).
 #
 # Un check por servicio (matriz). Las pruebas no dependen de otros contenedores: Redis y
 # MongoDB están simulados (fakeredis, mongomock), el agente y los servicios se simulan con
@@ -129,3 +130,30 @@ jobs:
       - name: pytest
         working-directory: ${{ matrix.carpeta }}
         run: ${{ matrix.pytest }}
+
+  # BK-43: pip-audit revisa cada requirements.txt (y sus dependencias indirectas) contra la
+  # base de vulnerabilidades conocidas. Si encuentra una, el check falla y se ve en el PR.
+  # pip-audit se instala solo aquí: no está en ningún requirements del proyecto.
+  # Para corregir: sube la versión fijada; si no hay versión corregida, discútelo con el equipo
+  # antes de ignorarla (--ignore-vuln ID, con un comentario que explique por qué).
+  auditoria:
+    name: auditoria ${{ matrix.servicio }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        servicio: [web, svc-usuarios, svc-tienda, svc-contenido, svc-ia]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar pip-audit
+        run: python -m pip install pip-audit==2.9.0
+
+      - name: pip-audit
+        run: pip-audit -r "${{ matrix.servicio }}/requirements.txt" --progress-spinner off
