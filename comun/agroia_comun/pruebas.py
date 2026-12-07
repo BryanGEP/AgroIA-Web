@@ -5,6 +5,7 @@ claims que emite svc-usuarios al iniciar sesión. Para desarrollo manual existe
 infra/emitir_token.py.
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -83,3 +84,22 @@ def cargar_configuracion(carpeta, **variables) -> subprocess.CompletedProcess:
         text=True,
         timeout=60,
     )
+
+
+def leer_ajustes(carpeta, nombres, **variables) -> dict:
+    """Los valores de `nombres` en `config.settings`, cargado en otro proceso con las
+    variables de entorno actuales más `variables`. Para probar la configuración de HTTPS."""
+    codigo = (
+        "import json, sys, config.settings as s; "
+        "print(json.dumps({n: getattr(s, n, None) for n in sys.argv[1:]}))"
+    )
+    resultado = subprocess.run(
+        [sys.executable, "-c", codigo, *nombres],
+        cwd=carpeta,
+        env={**os.environ, **variables},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    return json.loads(resultado.stdout.strip().splitlines()[-1])

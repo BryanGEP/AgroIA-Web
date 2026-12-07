@@ -12,6 +12,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from agroia_comun.configuracion import (
     ISSUER_POR_DEFECTO,
+    configurar_https,
     configurar_logging,
     leer_llave_publica,
     validar_secret_key,
@@ -42,6 +43,9 @@ DEBUG = booleano("DJANGO_DEBUG", False)
 # Con DEBUG=False no arranca con la clave de .env.example ni con una débil.
 validar_secret_key(SECRET_KEY, DEBUG)
 ALLOWED_HOSTS = lista("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+# HTTPS detrás de Cloud Run (BK-06): cookies seguras con DEBUG=False y, por variables de
+# entorno, SECURE_SSL_REDIRECT, SECURE_PROXY_SSL_HEADER y HSTS (ver .env.example).
+globals().update(configurar_https(DEBUG))
 
 # Autenticación: True por defecto. Solo el .env local puede ponerla en False.
 AUTH_ACTIVA = booleano("AUTH_ACTIVA", True)
@@ -148,8 +152,7 @@ SESSION_ENGINE = "django.contrib.sessions.backends.db"
 SESSION_COOKIE_AGE = 7 * 24 * 60 * 60  # igual que el refresh
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
-SESSION_COOKIE_SECURE = not DEBUG
-CSRF_COOKIE_SECURE = not DEBUG
+# SESSION_COOKIE_SECURE y CSRF_COOKIE_SECURE: ver configurar_https arriba.
 
 # Encabezados de seguridad (Django los pone; se dejan explícitos).
 SECURE_CONTENT_TYPE_NOSNIFF = True

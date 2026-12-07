@@ -13,6 +13,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from agroia_comun.configuracion import (
     ISSUER_POR_DEFECTO,
+    configurar_https,
     configurar_jwt,
     configurar_logging,
     leer_llave_publica,
@@ -46,6 +47,9 @@ DEBUG = booleano("DJANGO_DEBUG", False)
 # Con DEBUG=False no arranca con la clave de .env.example ni con una débil.
 validar_secret_key(SECRET_KEY, DEBUG)
 ALLOWED_HOSTS = lista("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+# HTTPS detrás de Cloud Run (BK-06): cookies seguras con DEBUG=False y, por variables de
+# entorno, SECURE_SSL_REDIRECT, SECURE_PROXY_SSL_HEADER y HSTS (ver .env.example).
+globals().update(configurar_https(DEBUG))
 
 # Autenticación: True por defecto. Solo el .env local puede ponerla en False, y solo
 # con DEBUG=True. Con False se apagan las revisiones de rol, pero los endpoints por
