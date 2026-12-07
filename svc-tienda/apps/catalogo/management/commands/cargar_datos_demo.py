@@ -104,7 +104,7 @@ PRODUCTOS = [
         "780.00",
         45,
         "costal",
-       "Fórmula balanceada de nitrógeno, fósforo y potasio para mantenimiento de la huerta. Aporta los tres nutrientes principales en partes iguales, ideal para etapas de crecimiento y producción. Se aplica al suelo, incorporándolo ligeramente. No sustituye el análisis de suelo: ajusta la dosis según lo que necesite tu huerta.",
+        "Fórmula balanceada de nitrógeno, fósforo y potasio para mantenimiento de la huerta. Aporta los tres nutrientes principales en partes iguales, ideal para etapas de crecimiento y producción. Se aplica al suelo, incorporándolo ligeramente. No sustituye el análisis de suelo: ajusta la dosis según lo que necesite tu huerta.",
         {
             "composicion": {"N": "17%", "P2O5": "17%", "K2O": "17%"},
             "presentacion": "Costal de 50 kg",
