@@ -3,7 +3,8 @@
 from django.db.models import Count, Model, QuerySet
 from django.utils.text import slugify
 
-from apps.catalogo.models import Categoria, Producto
+from agroia_comun.errores import ErrorDeNegocio
+from apps.catalogo.models import Categoria, Favorito, Producto
 
 
 def generar_slug_unico(modelo: type[Model], nombre: str, excluir_pk: int | None = None) -> str:
@@ -44,3 +45,51 @@ def desactivar_producto(producto: Producto) -> None:
     """Borrado lógico: los pedidos conservan la referencia al producto."""
     producto.activo = False
     producto.save(update_fields=["activo"])
+
+
+# --- Favoritos (BK-58) -------------------------------------------------------------------------
+
+# Tope por usuario: la lista de slugs que usa el gateway para pintar los corazones se pide
+# completa en cada página del catálogo.
+MAX_FAVORITOS = 100
+
+
+def favoritos_de(usuario_id) -> QuerySet[Favorito]:
+    """Los favoritos del usuario cuyo producto sigue a la venta, del más reciente al más
+    viejo. Un producto desactivado no se borra de la lista: reaparece si se reactiva."""
+    return Favorito.objects.filter(
+        usuario_id=usuario_id, producto__activo=True, producto__categoria__activa=True
+    ).select_related("producto__categoria")
+
+
+def slugs_favoritos(usuario_id) -> list[str]:
+    return list(favoritos_de(usuario_id).values_list("producto__slug", flat=True)[:MAX_FAVORITOS])
+
+
+def agregar_favorito(usuario_id, slug: str) -> tuple[Favorito, bool]:
+    """Guarda el producto como favorito. Repetirlo no falla ni duplica: devuelve
+    (favorito, creado). Solo productos a la venta."""
+    producto = productos_visibles(es_admin=False).filter(slug=slug).first()
+    if producto is None:
+        raise ErrorDeNegocio(
+            "producto_no_encontrado", "No encontramos ese producto.", status_code=404
+        )
+    existente = Favorito.objects.filter(usuario_id=usuario_id, producto=producto).first()
+    if existente is not None:
+        return existente, False
+    if Favorito.objects.filter(usuario_id=usuario_id).count() >= MAX_FAVORITOS:
+        raise ErrorDeNegocio(
+            "limite_de_favoritos",
+            f"Puedes guardar hasta {MAX_FAVORITOS} favoritos. Quita alguno para agregar otro.",
+            status_code=409,
+        )
+    return Favorito.objects.get_or_create(usuario_id=usuario_id, producto=producto)
+
+
+def quitar_favorito(usuario_id, slug: str) -> None:
+    """Quita un favorito propio. Lanza 404 si no estaba (también si es de otro usuario)."""
+    borrados, _ = Favorito.objects.filter(usuario_id=usuario_id, producto__slug=slug).delete()
+    if not borrados:
+        raise ErrorDeNegocio(
+            "favorito_no_encontrado", "Ese producto no está en tus favoritos.", status_code=404
+        )

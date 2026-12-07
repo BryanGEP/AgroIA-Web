@@ -70,3 +70,23 @@ class Producto(models.Model):
 
     def __str__(self) -> str:
         return self.nombre
+
+
+class Favorito(models.Model):
+    """Un producto que un usuario guardó para encontrarlo rápido (BK-58)."""
+
+    # usuario_id es el id (UUID) de svc-usuarios, sin ForeignKey: vive en otra base.
+    usuario_id = models.UUIDField(db_index=True)
+    producto = models.ForeignKey(Producto, on_delete=models.CASCADE, related_name="favoritos")
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creado_en", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["usuario_id", "producto"], name="favorito_unico_por_usuario_y_producto"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.usuario_id} → {self.producto_id}"

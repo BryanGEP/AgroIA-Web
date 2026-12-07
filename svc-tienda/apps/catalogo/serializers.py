@@ -147,3 +147,14 @@ class ProductoSerializer(serializers.ModelSerializer):
         if not isinstance(valor, dict):
             raise serializers.ValidationError("La ficha técnica debe ser un objeto JSON.")
         return valor
+
+
+class AgregarFavoritoSerializer(serializers.Serializer):
+    producto = serializers.SlugField(max_length=170, help_text="Slug del producto.")
+
+
+class FavoritoSerializer(serializers.Serializer):
+    """Un favorito se muestra como el producto que guarda (el mismo JSON que /productos/)."""
+
+    def to_representation(self, favorito):
+        return ProductoSerializer(favorito.producto, context=self.context).data

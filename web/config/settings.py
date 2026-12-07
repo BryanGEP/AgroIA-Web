@@ -128,6 +128,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.cuentas.context_processors.usuario",
+                "apps.tienda.context_processors.favoritos",
                 "apps.agroia.context_processors.widget_agroia",
             ],
         },
