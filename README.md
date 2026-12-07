@@ -339,6 +339,16 @@ El equipo trabaja con ramas por tarea que se integran en `develop` mediante Pull
 
 Antes de hacer cualquier cambio, lee la [guía de contribución](CONTRIBUTING.md). Al abrir un Pull Request se carga automáticamente la [plantilla de PR](.github/pull_request_template.md).
 
+## Licencia
+
+Este proyecto está bajo la licencia MIT. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+
+### Créditos de terceros
+- **Fuentes Barlow:** bajo SIL Open Font License (OFL).
+- **HTMX y Alpine.js:** incluidos en `web/static/vendor/`.
+- **Fotos:** los créditos están en [docs/creditos-imagenes.md](docs/creditos-imagenes.md).
+- **Agente conversacional:** código en el repositorio [BryanGEP/AgroIA](https://github.com/BryanGEP/AgroIA).
+
 ## Equipo
 
 - Isis Lizbeth Vázquez Avalos
