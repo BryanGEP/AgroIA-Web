@@ -1,10 +1,12 @@
 import redis
 from drf_spectacular.utils import OpenApiExample, OpenApiResponse, extend_schema
 from rest_framework import serializers, status, viewsets
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from agroia_comun.errores import ErrorDeNegocio
+from agroia_comun.eventos import operacion as eventos_lib
 from agroia_comun.permisos import EsAdministrador
 from apps.bitacora import servicios
 from apps.bitacora.serializers import EventoSerializer, FiltroBitacoraSerializer
@@ -169,30 +171,27 @@ class EstadoEventosView(APIView):
             ) from error
         return Response(datos)
 
-from agroia_comun.eventos import operacion as eventos_lib
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.response import Response
-
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([EsAdministrador])
 def eventos_reprocesar(request):
-    evento_id = request.data.get('evento_id')
+    evento_id = request.data.get("evento_id")
     if not evento_id:
-        return Response({'error': 'validacion', 'detalle': 'Falta evento_id.'}, status=400)
+        return Response({"error": "validacion", "detalle": "Falta evento_id."}, status=400)
     try:
         resultado = eventos_lib.reprocesar(ids=[evento_id])
         return Response(resultado)
     except Exception as e:
-        return Response({'error': 'reprocesar_fallido', 'detalle': str(e)}, status=500)
+        return Response({"error": "reprocesar_fallido", "detalle": str(e)}, status=500)
 
-@api_view(['POST'])
+
+@api_view(["POST"])
 @permission_classes([EsAdministrador])
 def eventos_descartar(request):
-    evento_id = request.data.get('evento_id')
+    evento_id = request.data.get("evento_id")
     if not evento_id:
-        return Response({'error': 'validacion', 'detalle': 'Falta evento_id.'}, status=400)
+        return Response({"error": "validacion", "detalle": "Falta evento_id."}, status=400)
     try:
         resultado = eventos_lib.descartar(ids=[evento_id])
         return Response(resultado)
     except Exception as e:
-        return Response({'error': 'descartar_fallido', 'detalle': str(e)}, status=500)
+        return Response({"error": "descartar_fallido", "detalle": str(e)}, status=500)

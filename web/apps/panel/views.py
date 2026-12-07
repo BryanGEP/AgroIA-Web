@@ -16,12 +16,11 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.cuentas.decoradores import rol_requerido
-from apps.cuentas.servicios import ErrorApi
+from apps.cuentas.servicios import ErrorApi, con_sesion
 from apps.panel import servicios
 from apps.panel.bitacora import TIPOS
 from apps.panel.forms import Categoria, Producto
 from apps.panel.servicios import ESTADOS
-from apps.cuentas.servicios import con_sesion
 
 ADMIN = "administrador"
 
@@ -493,18 +492,23 @@ def eventos(request: HttpRequest) -> HttpResponse:
 @require_POST
 def evento_reprocesar(request: HttpRequest, evento_id: str) -> HttpResponse:
     try:
-        con_sesion(request, "contenido", "POST", "eventos/reprocesar/", json={'evento_id': evento_id})
-        messages.success(request, 'Evento reprocesado correctamente.')
+        con_sesion(
+            request, "contenido", "POST", "eventos/reprocesar/", json={"evento_id": evento_id}
+        )
+        messages.success(request, "Evento reprocesado correctamente.")
     except Exception as e:
-        messages.error(request, f'Error al reprocesar: {e}')
-    return redirect('panel:eventos')
+        messages.error(request, f"Error al reprocesar: {e}")
+    return redirect("panel:eventos")
+
 
 @rol_requerido(ADMIN)
 @require_POST
 def evento_descartar(request: HttpRequest, evento_id: str) -> HttpResponse:
     try:
-        con_sesion(request, "contenido", "POST", "eventos/descartar/", json={'evento_id': evento_id})
-        messages.success(request, 'Evento descartado correctamente.')
+        con_sesion(
+            request, "contenido", "POST", "eventos/descartar/", json={"evento_id": evento_id}
+        )
+        messages.success(request, "Evento descartado correctamente.")
     except Exception as e:
-        messages.error(request, f'Error al descartar: {e}')
-    return redirect('panel:eventos')
+        messages.error(request, f"Error al descartar: {e}")
+    return redirect("panel:eventos")
