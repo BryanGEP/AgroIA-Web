@@ -11,6 +11,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DEFAULT_TIMEOUT=120 \
     PIP_RETRIES=10
 
+# Usuario sin privilegios (BK-04). Los archivos que el servicio escribe (media, el CSS que
+# compila Tailwind, cachés) quedan en /app, que es suyo. El UID 1000 coincide con el del
+# primer usuario de Linux, para que los archivos creados en la carpeta montada en desarrollo
+# sean de quien corre Docker; si el tuyo es otro: `docker compose build --build-arg UID_USUARIO=$(id -u)`.
+ARG UID_USUARIO=1000
+RUN useradd --create-home --uid ${UID_USUARIO} --shell /usr/sbin/nologin agroia \
+    && mkdir /app && chown agroia:agroia /app
 WORKDIR /app
 
 # Núcleo de comun en modo editable: docker-compose.yml monta ./comun en /comun.
@@ -22,8 +29,9 @@ COPY svc-ia/requirements.txt svc-ia/requirements-dev.txt ./
 RUN pip install -r requirements-dev.txt
 
 COPY ruff.toml /ruff.toml
-COPY svc-ia/ .
+COPY --chown=agroia:agroia svc-ia/ .
 
+USER agroia
 EXPOSE 8000
 
 # --reload porque en desarrollo el código se monta como volumen.

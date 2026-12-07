@@ -9,6 +9,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DEFAULT_TIMEOUT=120 \
     PIP_RETRIES=10
 
+# Usuario sin privilegios (BK-04). Los archivos que el servicio escribe (media, el CSS que
+# compila Tailwind, cachés) quedan en /app, que es suyo. El UID 1000 coincide con el del
+# primer usuario de Linux, para que los archivos creados en la carpeta montada en desarrollo
+# sean de quien corre Docker; si el tuyo es otro: `docker compose build --build-arg UID_USUARIO=$(id -u)`.
+ARG UID_USUARIO=1000
+RUN useradd --create-home --uid ${UID_USUARIO} --shell /usr/sbin/nologin agroia \
+    && mkdir /app && chown agroia:agroia /app
 WORKDIR /app
 
 # Paquete compartido, en modo editable: docker-compose.yml monta ./comun en /comun.
@@ -26,8 +33,9 @@ ENV TAILWIND_CLI_PATH=/opt/tailwind/tailwindcss-extra
 RUN python -c "import os, platform, urllib.request; arquitectura = {'x86_64': 'x64', 'aarch64': 'arm64'}[platform.machine()]; os.makedirs('/opt/tailwind', exist_ok=True); url = 'https://github.com/dobicinaitis/tailwind-cli-extra/releases/download/v${TAILWIND_EXTRA_VERSION}/tailwindcss-extra-linux-' + arquitectura; urllib.request.urlretrieve(url, os.environ['TAILWIND_CLI_PATH']); os.chmod(os.environ['TAILWIND_CLI_PATH'], 0o755)"
 
 COPY ruff.toml /ruff.toml
-COPY web/ .
+COPY --chown=agroia:agroia web/ .
 
+USER agroia
 EXPOSE 8000
 
 # Al arrancar: migraciones, compilar el CSS (static/css/agroia.css) y el servidor.
