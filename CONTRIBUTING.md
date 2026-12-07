@@ -99,6 +99,12 @@ git pull
 git branch -d feat/nombre-de-la-tarea
 ```
 
+## Dependencias vulnerables
+
+- El CI corre `pip-audit` sobre el `requirements.txt` de cada servicio (checks `auditoria <servicio>`). Si falla, el PR trae una vulnerabilidad conocida: sube la versión fijada a una corregida. Si no existe, avisa al equipo antes de ignorarla.
+- Dependabot abre cada semana PR hacia `develop` con las versiones nuevas. Se revisan como cualquier PR: si el CI sale en verde, se fusionan; si no, se cierran o se corrigen.
+- Si un check de auditoría falla en un PR que no toca dependencias, es una vulnerabilidad nueva publicada después: se corrige en una rama aparte (`fix/`).
+
 ## Nombres de ramas y commits
 
 | Prefijo | Cuándo usarlo | Ejemplo |
