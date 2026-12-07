@@ -5,7 +5,7 @@ fastapi==0.141.1
 # Fijada porque fastapi acepta un rango; 1.7.0 es la que usa el agente.
 starlette==1.7.0
 uvicorn[standard]==0.53.0
-pydantic==2.13.5
+pydantic==2.14.4
 python-dotenv==1.2.3
 
 # Cliente HTTP para llamar al agente.
