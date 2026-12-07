@@ -39,6 +39,9 @@ Todas las rutas van bajo `/api/v1/`. "Rol válido" = token con `rol` `cliente` o
 | GET, DELETE | `/carrito/` | | ✓ | ✓ | ✓ | 401 | 403 (sin rol) |
 | POST | `/carrito/items/` | | ✓ | ✓ | ✓ | 401 | 403 (sin rol) |
 | PATCH, DELETE | `/carrito/items/<id>/` | | ✓ (propio) | ✓ (propio) | ✓ (propio) | 401 | 403 (sin rol) |
+| GET, POST | `/favoritos/` | | ✓ (propios) | ✓ (propios) | ✓ (propios) | 401 | 403 (sin rol) |
+| GET | `/favoritos/slugs/` | | ✓ (propios) | ✓ (propios) | ✓ (propios) | 401 | 403 (sin rol) |
+| DELETE | `/favoritos/<slug>/` | | ✓ (propio) | ✓ (propio) | ✓ (propio) | 401 | 403 (sin rol) |
 | POST | `/pedidos/` | | ✓ | 403 | 403 | 401 | 403 |
 | POST | `/pedidos/<id>/pagar/` | | ✓ (propio) | ✓ (propio) | 403 | 401 | 403 |
 | GET | `/pedidos/`, `/pedidos/<id>/` | | ✓ (propios) | ✓ (propios) | ✓ (todos, filtro `estado`) | 401 | 403 (sin rol) |

@@ -4,6 +4,8 @@ fuera de banda); sin JavaScript, la página completa o una redirección."""
 import math
 from urllib.parse import urlencode
 
+from clientes import tienda
+from clientes.tienda import TiendaNoDisponible
 from django import forms
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse
@@ -22,6 +24,7 @@ from apps.tienda.servicios import METODOS_DE_PAGO
 
 ERRORES_DE_PRODUCTO = {"stock_insuficiente", "producto_no_disponible"}
 PEDIDOS_POR_PAGINA = 20  # el tamaño de página de svc-tienda
+FAVORITOS_POR_PAGINA = 20
 # Los estados de Pedido.Estado en svc-tienda: (valor, chip, título del estado vacío).
 ESTADOS_PEDIDO = [
     ("pendiente", "Pendientes de pago", "No tienes pedidos pendientes de pago"),
@@ -79,6 +82,84 @@ def agregar(request: HttpRequest, slug: str) -> HttpResponse:
     if request.htmx:
         return render(request, "tienda/parciales/_agregado.html", contexto)
     return redirect(_volver(request, reverse("tienda:carrito")))
+
+
+# --- Favoritos ----------------------------------------------------------------------------
+
+
+def _boton_favorito(request: HttpRequest, slug: str, marcado: bool, error: str | None):
+    """Con HTMX, el botón ya actualizado; sin JavaScript, vuelve a la página de donde vino."""
+    if request.htmx:
+        nombre = (request.POST.get("nombre") or slug)[:150]
+        contexto = {
+            "slug": slug,
+            "nombre": nombre,
+            "marcado": marcado,
+            "error": error,
+            "siguiente": request.POST.get("next", ""),
+        }
+        return render(request, "tienda/parciales/_favorito.html", contexto)
+    if error:
+        messages.error(request, error)
+    else:
+        messages.success(
+            request,
+            "Lo guardamos en tus favoritos." if marcado else "Lo quitamos de tus favoritos.",
+        )
+    return redirect(_volver(request, reverse("tienda:favoritos")))
+
+
+@login_requerido
+@require_POST
+def agregar_favorito(request: HttpRequest, slug: str) -> HttpResponse:
+    try:
+        servicios.agregar_favorito(request, slug)
+    except ErrorApi as error:
+        return _boton_favorito(request, slug, False, error.mensaje)
+    return _boton_favorito(request, slug, True, None)
+
+
+@login_requerido
+@require_POST
+def quitar_favorito(request: HttpRequest, slug: str) -> HttpResponse:
+    try:
+        servicios.quitar_favorito(request, slug)
+    except ErrorApi as error:
+        return _boton_favorito(request, slug, True, error.mensaje)
+    return _boton_favorito(request, slug, False, None)
+
+
+@login_requerido
+@require_GET
+def favoritos(request: HttpRequest) -> HttpResponse:
+    try:
+        pagina = max(int(request.GET.get("page", 1)), 1)
+    except ValueError:
+        pagina = 1
+    try:
+        datos = servicios.favoritos(request, pagina)
+    except ErrorApi as error:
+        if error.estado == 404:  # la página ya no existe: la primera
+            return redirect("tienda:favoritos")
+        return render(request, "tienda/no_disponible.html", {"texto": error.mensaje}, status=503)
+    try:
+        categorias = tienda.obtener_cliente().categorias()
+    except TiendaNoDisponible:
+        categorias = []
+    total_paginas = max(math.ceil(datos.get("count", 0) / FAVORITOS_POR_PAGINA), 1)
+    contexto = {
+        "productos": datos.get("results", []),
+        "total": datos.get("count", 0),
+        "categorias": categorias,
+        "pagina": pagina,
+        "total_paginas": total_paginas,
+        "paginas": range(1, total_paginas + 1),
+    }
+    parcial = bool(request.htmx) and not request.htmx.history_restore_request
+    plantilla = "tienda/parciales/_favoritos.html" if parcial else "tienda/favoritos.html"
+    respuesta = render(request, plantilla, contexto)
+    patch_vary_headers(respuesta, ["HX-Request"])
+    return respuesta
 
 
 # --- Carrito ------------------------------------------------------------------------------

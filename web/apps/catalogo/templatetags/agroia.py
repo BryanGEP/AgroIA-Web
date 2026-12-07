@@ -156,3 +156,9 @@ def foto_ambiente(nombre: str) -> str:
     """URL de la foto de ambiente `nombre`, o "" si todavía no se agregó."""
     ruta = FOTOS_AMBIENTE.format(nombre)
     return static(ruta) if finders.find(ruta) else ""
+
+
+@register.simple_tag(takes_context=True)
+def favorito_marcado(context, slug: str) -> bool:
+    """¿El usuario guardó este producto? (`favoritos` lo pone un context processor)."""
+    return slug in context.get("favoritos", ())

@@ -216,6 +216,9 @@ Los códigos de negocio (`carrito_vacio` en adelante) se lanzan con `ErrorDeNego
 | GET, DELETE | `/carrito/` | autenticado | Ver o vaciar. Un carrito por usuario; se crea al primer uso |
 | POST | `/carrito/items/` | autenticado | `{"producto": "<slug>", "cantidad"}`. Si ya está, suma; valida stock |
 | PATCH, DELETE | `/carrito/items/<id>/` | autenticado | Cambiar cantidad o quitar |
+| GET, POST | `/favoritos/` | autenticado | Listar (paginado, mismo formato que `/productos/`) o guardar `{"producto": "<slug>"}`. Repetir un favorito responde 200 sin duplicar; máximo 100 por usuario (`limite_de_favoritos`). Solo productos a la venta |
+| GET | `/favoritos/slugs/` | autenticado | Solo los slugs, para marcar los corazones en el catálogo |
+| DELETE | `/favoritos/<slug>/` | autenticado | Quitar un favorito propio; 404 si no estaba |
 | POST | `/pedidos/` | cliente con correo verificado | Recibe `direccion_envio` y `metodo_pago` (`tarjeta`, `transferencia`, `contra_entrega`; todos simulados). Convierte el carrito en pedido, valida y descuenta stock en una transacción. Envío `COSTO_ENVIO`, gratis si el subtotal supera `ENVIO_GRATIS_DESDE` |
 | GET | `/pedidos/`, `/pedidos/<id>/` | dueño o administrador | Filtros: `estado`, `id` (número exacto), `usuario_id` y `desde` / `hasta` (fecha de creación, AAAA-MM-DD, inclusivos, hora de México). El pedido trae `pagado_en` (ver el modelo) |
 | POST | `/pedidos/<id>/pagar/` | cliente dueño | Pago simulado: `pendiente → pagado`; responde `"pago_simulado": true`. Agregado en la fase 2 |

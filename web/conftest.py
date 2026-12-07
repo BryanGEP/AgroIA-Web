@@ -50,3 +50,12 @@ def con_sesion(client, db):
         return tokens
 
     return iniciar
+
+
+@pytest.fixture(autouse=True)
+def sin_favoritos(monkeypatch):
+    """Por defecto nadie tiene favoritos y las páginas no llaman a svc-tienda para saberlo
+    (BK-58). Las pruebas de favoritos ponen `favoritos` en la sesión o simulan la llamada."""
+    from apps.tienda import servicios as servicios_tienda
+
+    monkeypatch.setattr(servicios_tienda, "slugs_favoritos", lambda request: [])

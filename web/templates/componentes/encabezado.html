@@ -43,6 +43,7 @@
           </summary>
           <ul class="menu dropdown-content z-20 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 text-base-content shadow-lg">
             <li><a href="{% url 'tienda:mis_pedidos' %}">Mis pedidos</a></li>
+            <li><a href="{% url 'tienda:favoritos' %}">Mis favoritos</a></li>
             <li><a href="{% url 'diagnostico:historial' %}">Mis diagnósticos</a></li>
             <li><a href="{% url 'cuentas:mi_cuenta' %}">Mi cuenta</a></li>
             <li><a href="{% url 'cuentas:cambiar_password' %}">Cambiar contraseña</a></li>
@@ -66,6 +67,7 @@
           {% if usuario %}
             <li class="menu-title">{{ usuario.nombre }}</li>
             <li><a href="{% url 'tienda:mis_pedidos' %}">Mis pedidos</a></li>
+            <li><a href="{% url 'tienda:favoritos' %}">Mis favoritos</a></li>
             <li><a href="{% url 'diagnostico:historial' %}">Mis diagnósticos</a></li>
             <li><a href="{% url 'cuentas:mi_cuenta' %}">Mi cuenta</a></li>
             <li><a href="{% url 'cuentas:cambiar_password' %}">Cambiar contraseña</a></li>
