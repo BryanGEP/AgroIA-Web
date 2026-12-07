@@ -262,9 +262,10 @@ PRODUCTOS = [
         "890.00",
         22,
         "pieza",
-        ("Cintilla con goteros integrados cada 30 cm para riego por goteo. Ahorra agua al "
-        "llevarla directamente a la zona de raíces. El rollo de 100 m cubre hileras largas "
-        "de árboles. Revisa que la presión no exceda la recomendada para evitar fugas."
+        (
+            "Cintilla con goteros integrados cada 30 cm para riego por goteo. Ahorra agua al "
+            "llevarla directamente a la zona de raíces. El rollo de 100 m cubre hileras largas "
+            "de árboles. Revisa que la presión no exceda la recomendada para evitar fugas."
         ),
         {
             "diametro": "16 mm",
