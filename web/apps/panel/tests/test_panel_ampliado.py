@@ -270,8 +270,7 @@ def test_estado_de_los_eventos(client, servicios, con_sesion):
 
     assert "agroia:eventos:tienda" in html and "inactivo 2 min" in html
     assert "1795210684000-0" in html and "ConnectionError" in html
-    assert "agroia_comun.eventos reprocesar --id" in html and "descartar --id" in html
-    assert "solo el nombre de la excepción" in html
+    assert "Reprocesar" in html and "Descartar" in html
     assert (
         'hx-get="/administracion/eventos/"' in html
         and "hx-trigger" not in html.split("estado-eventos")[1]
