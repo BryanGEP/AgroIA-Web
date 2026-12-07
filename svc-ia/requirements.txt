@@ -22,4 +22,6 @@ onnxruntime==1.23.2
 # Arreglos de la imagen preprocesada y de la salida del modelo.
 numpy==2.1.3
 # Abrir, girar (EXIF) y redimensionar la foto igual que en el entrenamiento.
-Pillow==11.3.0
+# 13.0.0 corrige las vulnerabilidades de 11.3.0 que encontró pip-audit (BK-43); es la misma
+# versión de svc-tienda y svc-contenido. Solo se usan Image.open, exif_transpose, convert y resize.
+Pillow==13.0.0
