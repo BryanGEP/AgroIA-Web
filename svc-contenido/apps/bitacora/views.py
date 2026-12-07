@@ -171,6 +171,7 @@ class EstadoEventosView(APIView):
             ) from error
         return Response(datos)
 
+
 @api_view(["POST"])
 @permission_classes([EsAdministrador])
 def eventos_reprocesar(request):
