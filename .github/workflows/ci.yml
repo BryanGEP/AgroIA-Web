@@ -103,7 +103,7 @@ jobs:
       POSTGRES_DB: agroia_ci
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v5
         with:
@@ -146,7 +146,7 @@ jobs:
         servicio: [web, svc-usuarios, svc-tienda, svc-contenido, svc-ia]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v5
         with:
