@@ -11,5 +11,5 @@ freezegun==1.5.5
 
 # Redis simulado para las pruebas de eventos (agroia_comun.eventos). sortedcontainers
 # es su dependencia, fijada aquí.
-fakeredis==2.40.0
+fakeredis==2.41.0
 sortedcontainers==2.4.0
