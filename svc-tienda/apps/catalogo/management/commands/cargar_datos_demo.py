@@ -6,7 +6,6 @@ Se puede correr varias veces: actualiza por slug y no duplica. Restablece precio
 y ficha técnica de los productos de demostración a sus valores originales.
 """
 
-import shutil
 from decimal import Decimal
 from pathlib import Path
 
@@ -394,12 +393,17 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        # Copia las fotos de fotos_demo/ a media/productos/
+        # Copia las fotos de fotos_demo/ a media/productos/ usando default_storage
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import default_storage
+
         origen = Path(__file__).parent / "fotos_demo"
-        destino = Path("/app/media/productos")
-        destino.mkdir(parents=True, exist_ok=True)
         for foto in origen.glob("*.jpg"):
-            shutil.copy(foto, destino / foto.name)
+            with open(foto, "rb") as f:
+                contenido = f.read()
+            ruta = f"productos/{foto.name}"
+            if not default_storage.exists(ruta):
+                default_storage.save(ruta, ContentFile(contenido))
 
         categorias = {}
         for slug, nombre, descripcion in CATEGORIAS:
