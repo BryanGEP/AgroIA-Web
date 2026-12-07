@@ -35,4 +35,7 @@ USER agroia
 EXPOSE 8000
 
 # --reload porque en desarrollo el código se monta como volumen.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# Producción (BK-05): uvicorn sin --reload y con UN solo proceso: el registro de solicitudes
+# y el clasificador ONNX viven en memoria. En desarrollo, docker-compose.override.yml añade
+# --reload.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

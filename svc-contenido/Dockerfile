@@ -34,4 +34,6 @@ EXPOSE 8000
 
 # Sin base relacional no hay migraciones (ver config/settings.py); en su lugar se
 # crean los índices de MongoDB, que se puede repetir sin problema.
-CMD ["sh", "-c", "python manage.py crear_indices && python manage.py runserver 0.0.0.0:8000"]
+# Producción (BK-05): gunicorn. En desarrollo, docker-compose.override.yml lo cambia por
+# runserver con autorreload. `exec` para que SIGTERM llegue a gunicorn y cierre con calma.
+CMD ["sh", "-c", "python manage.py crear_indices && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --worker-class gthread --workers ${GUNICORN_WORKERS:-2} --threads ${GUNICORN_HILOS:-4} --timeout 60"]

@@ -38,5 +38,8 @@ COPY --chown=agroia:agroia web/ .
 USER agroia
 EXPOSE 8000
 
-# Al arrancar: migraciones, compilar el CSS (static/css/agroia.css) y el servidor.
-CMD ["sh", "-c", "python manage.py migrate && python manage.py tailwind build && python manage.py runserver 0.0.0.0:8000"]
+# Producción (BK-05): migraciones, compilar el CSS (static/css/agroia.css), reunir los
+# estáticos en staticfiles/ (los sirve WhiteNoise) y gunicorn. En desarrollo,
+# docker-compose.override.yml lo cambia por runserver. El timeout de 60 s deja margen a las
+# llamadas a la IA (IA_TIMEOUT, 50 s).
+CMD ["sh", "-c", "python manage.py migrate && python manage.py tailwind build && python manage.py collectstatic --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --worker-class gthread --workers ${GUNICORN_WORKERS:-2} --threads ${GUNICORN_HILOS:-4} --timeout 60"]

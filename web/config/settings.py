@@ -92,6 +92,8 @@ MIDDLEWARE = [
     # Una línea por petición, con la ruta como patrón (sin tokens): config/peticiones.py.
     "config.peticiones.LogDePeticionesMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Estáticos (CSS, JS) desde STATIC_ROOT sin runserver (BK-05); justo después de Security.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     # Content-Security-Policy en todas las respuestas (config/seguridad.py).
     "config.seguridad.PoliticaDeContenidoMiddleware",
     # 403 a /api/ desde un origen que no está en CORS_ALLOWED_ORIGINS; antes que CORS.

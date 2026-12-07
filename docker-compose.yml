@@ -2,7 +2,8 @@
 # (svc-usuarios-eventos y svc-contenido-eventos), el agente (repo AgroIA) con su base de
 # conocimiento (agente-db) y tres de infraestructura: doce contenedores.
 #
-#   docker compose up --build
+#   docker compose up --build                          # desarrollo (con docker-compose.override.yml)
+#   docker compose -f docker-compose.yml up --build -d  # producción: gunicorn y uvicorn sin --reload
 #
 # Antes de la primera vez: copiar .env.example a .env y generar las llaves JWT con
 # infra/generar_llaves.py (ver README.md). Cada servicio recibe solo sus variables.
@@ -63,10 +64,6 @@ services:
     secrets:
       - source: jwt_publica
         target: jwt_publica.pem
-    volumes:
-      - ./web:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -103,10 +100,6 @@ services:
         target: jwt_publica.pem
       - source: jwt_privada
         target: jwt_privada.pem
-    volumes:
-      - ./svc-usuarios:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     ports:
       - "127.0.0.1:8001:8000"
     depends_on:
@@ -130,9 +123,6 @@ services:
     stop_grace_period: 30s
     environment: *svc-usuarios-env
     volumes:
-      - ./svc-usuarios:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
       - ./infra/llaves/publica.pem:/run/secrets/jwt_publica.pem:ro
       - ./infra/llaves/privada.pem:/run/secrets/jwt_privada.pem:ro
     depends_on:
@@ -156,10 +146,6 @@ services:
     secrets:
       - source: jwt_publica
         target: jwt_publica.pem
-    volumes:
-      - ./svc-tienda:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     ports:
       - "127.0.0.1:8002:8000"
     depends_on:
@@ -185,10 +171,6 @@ services:
     secrets:
       - source: jwt_publica
         target: jwt_publica.pem
-    volumes:
-      - ./svc-contenido:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     ports:
       - "127.0.0.1:8003:8000"
     depends_on:
@@ -218,10 +200,6 @@ services:
     secrets:
       - source: jwt_publica
         target: jwt_publica.pem
-    volumes:
-      - ./svc-contenido:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     depends_on:
       mongo:
         condition: service_healthy
@@ -244,16 +222,9 @@ services:
       # Modelo de visión (.onnx con su .json al lado), relativo a /app.
       IA_MODELO_VISION: ${IA_MODELO_VISION:-modelos/vision-v1.onnx}
       <<: *eventos-env
-      # En Windows los cambios de archivos montados no generan eventos dentro del
-      # contenedor; uvicorn --reload necesita revisar por sondeo.
-      WATCHFILES_FORCE_POLLING: "true"
     secrets:
       - source: jwt_publica
         target: jwt_publica.pem
-    volumes:
-      - ./svc-ia:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     ports:
       - "127.0.0.1:8004:8000"
     networks: [agroia]
@@ -286,10 +257,6 @@ services:
     secrets:
       - source: jwt_publica
         target: jwt_publica.pem
-    volumes:
-      - ./svc-ia:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     depends_on:
       redis:
         condition: service_healthy
