@@ -33,6 +33,14 @@ Desde la raíz del repo, en PowerShell:
 # 1. Variables de entorno: copia el ejemplo y cambia las contraseñas (también
 #    AGENTE_DB_PASSWORD) y la DJANGO_SECRET_KEY. Pon tu propia GROQ_API_KEY (ver "Llave de Groq").
 Copy-Item .env.example .env
+> **Nota sobre los correos (SMTP):** Por defecto, el proyecto está configurado para enviar correos reales (verificación, recuperación, etc.). Para que funcione en tu entorno local, necesitas una cuenta de Gmail y generar una **"Contraseña de aplicación"** (Ve a la Configuración de tu cuenta de Google > Seguridad > Verificación en 2 pasos > Contraseñas de aplicaciones). Luego, pon tus datos en el `.env`:
+> 
+> ```env
+> EMAIL_HOST_USER=tu_correo@gmail.com
+> EMAIL_HOST_PASSWORD=tu_contraseña_de_16_letras
+> ```
+> 
+> Si prefieres ver los correos en la terminal durante el desarrollo (sin enviarlos de verdad), cambia `EMAIL_BACKEND` a `django.core.mail.backends.console.EmailBackend`.
 
 # 2. Llaves JWT (se crean en infra/llaves/, que nunca se sube al repo).
 #    Con el venv de la raíz activo (ver más abajo):
