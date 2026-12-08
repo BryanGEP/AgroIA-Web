@@ -76,6 +76,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "apps.catalogo",
     "apps.pedidos",
+    "apps.resenas",
 ]
 
 MIDDLEWARE = [

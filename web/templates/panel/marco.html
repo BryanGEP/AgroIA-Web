@@ -4,7 +4,7 @@
    panel. {% endcomment %}
 {% block contenido %}
 {% with nombre=request.resolver_match.url_name %}
-{% if nombre == "inicio" %}{% firstof "Resumen" as seccion %}{% elif "producto" in nombre %}{% firstof "Productos" as seccion %}{% elif "categoria" in nombre %}{% firstof "Categorías" as seccion %}{% elif "pedido" in nombre or nombre == "estado" %}{% firstof "Pedidos" as seccion %}{% elif "usuario" in nombre or nombre == "rol" %}{% firstof "Usuarios" as seccion %}{% elif nombre == "bitacora" %}{% firstof "Bitácora" as seccion %}{% elif nombre == "eventos" %}{% firstof "Eventos" as seccion %}{% endif %}
+{% if nombre == "inicio" %}{% firstof "Resumen" as seccion %}{% elif "producto" in nombre %}{% firstof "Productos" as seccion %}{% elif "categoria" in nombre %}{% firstof "Categorías" as seccion %}{% elif "resena" in nombre %}{% firstof "Reseñas" as seccion %}{% elif "pedido" in nombre or nombre == "estado" %}{% firstof "Pedidos" as seccion %}{% elif "usuario" in nombre or nombre == "rol" %}{% firstof "Usuarios" as seccion %}{% elif nombre == "bitacora" %}{% firstof "Bitácora" as seccion %}{% elif nombre == "eventos" %}{% firstof "Eventos" as seccion %}{% endif %}
 <div class="relative overflow-hidden bg-bosque text-bosque-texto">
   <span class="curvas absolute inset-0 text-curvas-hero opacity-20" aria-hidden="true"></span>
   <div class="relative max-w-6xl mx-auto flex flex-wrap items-end justify-between gap-3 px-4 py-6 md:py-8">

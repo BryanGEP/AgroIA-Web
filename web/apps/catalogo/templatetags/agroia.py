@@ -49,6 +49,16 @@ def pesos(valor) -> str:
 
 
 @register.filter
+def estrellas(valor) -> str:
+    """Calificación de 1 a 5 en estrellas: 4 → ★★★★☆ (el nombre accesible va aparte)."""
+    try:
+        llenas = max(0, min(5, int(float(valor) + 0.5)))  # 4.5 → 5, no al par más cercano
+    except (TypeError, ValueError):
+        llenas = 0
+    return "★" * llenas + "☆" * (5 - llenas)
+
+
+@register.filter
 def fecha(valor):
     """Texto ISO 8601 de un servicio → datetime en la hora local (para |date)."""
     if not valor:

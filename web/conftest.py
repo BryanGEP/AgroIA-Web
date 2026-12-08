@@ -59,3 +59,18 @@ def sin_favoritos(monkeypatch):
     from apps.tienda import servicios as servicios_tienda
 
     monkeypatch.setattr(servicios_tienda, "slugs_favoritos", lambda request: [])
+
+
+@pytest.fixture(autouse=True)
+def sin_estado_de_resenas(monkeypatch, request):
+    """Por defecto, con sesión, el detalle no llama a svc-tienda para saber si el usuario puede
+    reseñar (BK-57). Las pruebas que usan `servicios` sí hacen la llamada simulada."""
+    if "servicios" in request.fixturenames:
+        return
+    from apps.catalogo import resenas as resenas_catalogo
+
+    monkeypatch.setattr(
+        resenas_catalogo,
+        "estado_propio",
+        lambda request, slug: {"puede_resenar": False, "resena": None},
+    )

@@ -182,3 +182,18 @@ def linea_de_tiempo(request: HttpRequest, pedido_id: int) -> list[dict]:
 
 def estado_eventos(request: HttpRequest) -> dict:
     return con_sesion(request, "contenido", "GET", "eventos/estado/")
+
+
+# --- Reseñas (BK-57) ------------------------------------------------------------------------
+
+
+def resenas(request: HttpRequest, filtros: dict) -> dict:
+    """Todas las reseñas, también las ocultas (GET /resenas/ de svc-tienda)."""
+    return con_sesion(request, "tienda", "GET", "resenas/", params=_limpios(filtros))
+
+
+def cambiar_visibilidad_de_resena(request: HttpRequest, resena_id: int, visible: bool) -> dict:
+    """Oculta (`False`) o vuelve a mostrar (`True`) una reseña; no se borra."""
+    return con_sesion(
+        request, "tienda", "PATCH", f"resenas/{resena_id}/", json={"visible": visible}
+    )

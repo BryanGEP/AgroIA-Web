@@ -35,6 +35,33 @@ def producto(slug: str = "caldo-bordeles", **cambios) -> dict:
     return datos
 
 
+def resenas(*lista: dict, total: int | None = None, promedio: str | None = None) -> dict:
+    """La respuesta de GET /productos/<slug>/resenas/: la página, el promedio y el reparto."""
+    reparto = {str(n): sum(1 for r in lista if r["calificacion"] == n) for n in range(5, 0, -1)}
+    return {
+        "count": len(lista) if total is None else total,
+        "next": None,
+        "previous": None,
+        "results": list(lista),
+        "promedio": promedio,
+        "distribucion": reparto,
+    }
+
+
+def resena(
+    calificacion: int = 5, texto: str = "Funcionó muy bien.", id: int = 1, **cambios
+) -> dict:
+    datos = {
+        "id": id,
+        "calificacion": calificacion,
+        "texto": texto,
+        "autor": "Cliente verificado",
+        "creado_en": "2026-12-07T13:20:00-06:00",
+    }
+    datos.update(cambios)
+    return datos
+
+
 class TiendaFalsa:
     """Responde como svc-tienda y guarda las peticiones que recibió."""
 
@@ -48,6 +75,8 @@ class TiendaFalsa:
         self.imagenes: dict[str, tuple[bytes, str]] = {}
         self.conteo: int | None = None  # para simular más páginas
         self.categorias = list(CATEGORIAS)  # se paginan de 20 en 20, como en svc-tienda
+        self.resenas = resenas()  # las reseñas visibles de cualquier producto (BK-57)
+        self.resenas_caidas = False  # svc-tienda responde 500 solo en las reseñas
 
     def __call__(self, peticion: httpx.Request) -> httpx.Response:
         self.peticiones.append(peticion)
@@ -79,6 +108,13 @@ class TiendaFalsa:
                     "results": self.productos,
                 },
             )
+        if ruta.startswith("/api/v1/productos/") and ruta.endswith("/resenas/"):
+            if self.resenas_caidas:
+                return httpx.Response(500, json={"error": "error", "detalle": "x"})
+            pagina = int(peticion.url.params.get("page", "1"))
+            if pagina > 1 and pagina > -(-self.resenas["count"] // 20):
+                return httpx.Response(404, json={"error": "no_encontrado", "detalle": "x"})
+            return httpx.Response(200, json=self.resenas)
         if ruta.startswith("/api/v1/productos/"):
             slug = ruta.rstrip("/").rsplit("/", 1)[-1]
             for p in self.productos:

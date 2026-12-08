@@ -54,3 +54,20 @@ class FiltrosCatalogo(forms.Form):
     @property
     def hay_filtros(self) -> bool:
         return bool(self.parametros())
+
+
+class ResenaForm(forms.Form):
+    """La reseña de un producto (BK-57). El texto es opcional y se muestra siempre como texto."""
+
+    calificacion = forms.TypedChoiceField(
+        label="Tu calificación",
+        choices=[(str(n), str(n)) for n in range(1, 6)],
+        coerce=int,
+        error_messages={
+            "required": "Elige una calificación de 1 a 5.",
+            "invalid_choice": "Elige una calificación de 1 a 5.",
+        },
+    )
+    texto = forms.CharField(
+        label="Tu opinión (opcional)", max_length=1000, required=False, strip=True
+    )
