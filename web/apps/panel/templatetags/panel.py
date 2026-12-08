@@ -57,6 +57,7 @@ def secciones_panel() -> list[tuple[str, str]]:
         ("Pedidos", reverse("panel:pedidos")),
         ("Productos", reverse("panel:productos")),
         ("Categorías", reverse("panel:categorias")),
+        ("Reseñas", reverse("panel:resenas")),
         ("Usuarios", reverse("panel:usuarios")),
         ("Bitácora", reverse("panel:bitacora")),
         ("Eventos", reverse("panel:eventos")),

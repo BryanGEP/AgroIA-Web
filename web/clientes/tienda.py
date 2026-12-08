@@ -103,6 +103,11 @@ class ClienteTienda:
     def producto(self, slug: str) -> dict:
         return self._reescribir_imagen(self._json(f"/api/v1/productos/{slug}/"))
 
+    def resenas(self, slug: str, params: dict | None = None) -> dict:
+        """Reseñas visibles de un producto (público): la página y, además, `promedio` y
+        `distribucion`. NoEncontrado si el producto no existe o no está a la venta."""
+        return self._json(f"/api/v1/productos/{slug}/resenas/", params)
+
     def imagen(self, ruta: str) -> Archivo:
         respuesta = self._get(f"/media/{ruta}")
         return Archivo(respuesta.content, respuesta.headers.get("content-type", ""))

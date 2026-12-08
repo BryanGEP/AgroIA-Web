@@ -1,0 +1,67 @@
+{% extends "panel/marco.html" %}
+{% load agroia panel %}
+{% block titulo %}Reseñas · Administración{% endblock %}
+{% block encabezado %}Reseñas{% endblock %}
+{% block panel %}
+<form method="get" action="{% url 'panel:resenas' %}" data-quitar-vacios
+      class="mb-4 grid gap-3 rounded-box border border-base-300 bg-tarjeta p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+  <div class="flex flex-col gap-1">
+    <label for="filtro-producto" class="text-sm font-medium">Producto (slug)</label>
+    <input id="filtro-producto" type="search" name="producto" value="{{ filtros.producto }}" class="input w-full bg-base-100" placeholder="Por ejemplo, urea-46" autocomplete="off">
+  </div>
+  <div class="flex flex-col gap-1">
+    <label for="filtro-visible" class="text-sm font-medium">Estado</label>
+    <select id="filtro-visible" name="visible" class="select w-full bg-base-100">
+      <option value="">Todas</option>
+      <option value="true" {% if filtros.visible == "true" %}selected{% endif %}>Visibles</option>
+      <option value="false" {% if filtros.visible == "false" %}selected{% endif %}>Ocultas</option>
+    </select>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <button type="submit" class="btn btn-primary">Filtrar</button>
+    <a href="{% url 'panel:resenas' %}" class="btn btn-ghost text-primary">Quitar filtros</a>
+  </div>
+</form>
+{% if resenas.results %}
+  <p class="mb-2 text-sm text-suave">{{ resenas.count }} reseña{{ resenas.count|pluralize }}. Ocultar una reseña la quita del producto y del promedio; se puede volver a mostrar.</p>
+  <div class="overflow-x-auto rounded-box border border-base-300 bg-tarjeta">
+    <table class="table tabla-tarjetas">
+      <thead><tr><th>Producto</th><th>Fecha</th><th>Cliente</th><th>Calificación</th><th>Reseña</th><th>Estado</th><th><span class="sr-only">Acción</span></th></tr></thead>
+      <tbody>
+        {% for r in resenas.results %}
+          <tr>
+            <td class="celda-titulo"><a href="{% url 'catalogo:detalle' r.producto %}#resenas" class="link link-primary font-medium">{{ r.producto_nombre }}</a></td>
+            <td data-etiqueta="Fecha">{{ r.creado_en|fecha|date:"d/m/Y H:i" }}</td>
+            <td data-etiqueta="Cliente"><a href="{% url 'panel:usuario' r.usuario_id %}" class="link link-hover font-mono text-sm">{{ r.usuario_id|id_corto }}</a></td>
+            <td data-etiqueta="Calificación"><span class="text-andosol" role="img" aria-label="{{ r.calificacion }} de 5 estrellas">{{ r.calificacion|estrellas }}</span></td>
+            <td data-etiqueta="Reseña" class="max-w-sm whitespace-pre-line break-words">{% if r.texto %}{{ r.texto }}{% else %}<span class="text-suave">(sin texto)</span>{% endif %}</td>
+            <td data-etiqueta="Estado">{% if r.visible %}<span class="badge badge-success badge-outline">Visible</span>{% else %}<span class="badge badge-error badge-outline">Oculta</span>{% endif %}</td>
+            <td data-etiqueta="Acción">
+              {# Solo ocultar pide confirmación: «Mostrar» no lleva diálogo y, con x-data="confirmar", el envío quedaría bloqueado. #}
+              <form method="post" action="{% url 'panel:resena_visibilidad' r.id %}" {% if r.visible %}x-data="confirmar" @submit="pedir"{% endif %}>
+                {% csrf_token %}
+                <input type="hidden" name="visible" value="{% if r.visible %}false{% else %}true{% endif %}">
+                {% if filtros.producto %}<input type="hidden" name="producto" value="{{ filtros.producto }}">{% endif %}
+                {% if filtros.visible %}<input type="hidden" name="visible_filtro" value="{{ filtros.visible }}">{% endif %}
+                {% if filtros.page > 1 %}<input type="hidden" name="page" value="{{ filtros.page }}">{% endif %}
+                {% if r.visible %}
+                  <button type="submit" class="btn btn-sm btn-outline btn-error">Ocultar</button>
+                  {% with numero=r.id|stringformat:"s" %}{% with dialogo="confirmar-ocultar-"|add:numero %}
+                  {% include "componentes/confirmar.html" with id=dialogo titulo="¿Ocultar esta reseña?" texto="Deja de verse en el producto y en su promedio. Puedes volver a mostrarla." accion="Sí, ocultar" peligro=True %}
+                  {% endwith %}{% endwith %}
+                {% else %}
+                  <button type="submit" class="btn btn-sm btn-primary">Mostrar</button>
+                {% endif %}
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "panel/parciales/_paginas.html" with datos=resenas %}
+{% else %}
+  {% url 'panel:resenas' as todas %}
+  {% include "componentes/estado_vacio.html" with titulo="No hay reseñas con estos filtros" texto="Las reseñas aparecen cuando un cliente califica un producto que ya recibió." enlace=todas accion="Quitar filtros" %}
+{% endif %}
+{% endblock %}

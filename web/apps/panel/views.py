@@ -1,5 +1,5 @@
-"""Panel de administración: resumen, pedidos, productos, categorías, usuarios, bitácora y
-estado de los eventos.
+"""Panel de administración: resumen, pedidos, productos, categorías, reseñas, usuarios,
+bitácora y estado de los eventos.
 
 Todas las vistas llevan @rol_requerido("administrador"): sin sesión van al login y un
 cliente que entre por URL vuelve al inicio con «No tienes permiso». Cada servicio vuelve a
@@ -8,10 +8,12 @@ revisar el rol con el token (401 sin token, 403 con otro rol).
 
 import json
 from datetime import date, timedelta
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -512,3 +514,51 @@ def evento_descartar(request: HttpRequest, evento_id: str) -> HttpResponse:
     except Exception as e:
         messages.error(request, f"Error al descartar: {e}")
     return redirect("panel:eventos")
+
+
+# --- Reseñas (BK-57) ----------------------------------------------------------------------
+
+
+@rol_requerido(ADMIN)
+@require_GET
+def resenas(request: HttpRequest) -> HttpResponse:
+    filtros = {
+        "producto": request.GET.get("producto", "").strip(),
+        "visible": request.GET.get("visible", ""),
+        "page": _pagina(request),
+    }
+    if filtros["visible"] not in ("true", "false"):
+        filtros["visible"] = ""
+    try:
+        datos = servicios.resenas(request, filtros)
+    except ErrorApi as error:
+        if error.estado == 404 and filtros["page"] > 1:  # la página ya no existe: la primera
+            return redirect("panel:resenas")
+        return _no_disponible(request, error)
+    contexto = {"resenas": datos, "filtros": filtros}
+    return render(request, "panel/resenas.html", contexto)
+
+
+@rol_requerido(ADMIN)
+@require_POST
+def cambiar_visibilidad_resena(request: HttpRequest, resena_id: int) -> HttpResponse:
+    """Oculta o muestra una reseña y vuelve a la misma página de la lista, con sus filtros."""
+    visible = request.POST.get("visible") == "true"
+    try:
+        servicios.cambiar_visibilidad_de_resena(request, resena_id, visible)
+    except ErrorApi as error:
+        messages.error(request, error.mensaje)
+    else:
+        messages.success(
+            request,
+            "La reseña vuelve a verse en el producto." if visible else "Ocultamos la reseña.",
+        )
+    # Los filtros de la lista que estaba viendo (`visible_filtro`: `visible` es la acción).
+    volver = {
+        "producto": request.POST.get("producto", ""),
+        "visible": request.POST.get("visible_filtro", ""),
+        "page": request.POST.get("page", ""),
+    }
+    volver = {campo: valor for campo, valor in volver.items() if valor}
+    consulta = f"?{urlencode(volver)}" if volver else ""
+    return redirect(f"{reverse('panel:resenas')}{consulta}")

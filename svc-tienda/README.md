@@ -42,6 +42,11 @@ Todas las rutas van bajo `/api/v1/`. "Rol válido" = token con `rol` `cliente` o
 | GET, POST | `/favoritos/` | | ✓ (propios) | ✓ (propios) | ✓ (propios) | 401 | 403 (sin rol) |
 | GET | `/favoritos/slugs/` | | ✓ (propios) | ✓ (propios) | ✓ (propios) | 401 | 403 (sin rol) |
 | DELETE | `/favoritos/<slug>/` | | ✓ (propio) | ✓ (propio) | ✓ (propio) | 401 | 403 (sin rol) |
+| GET | `/productos/<slug>/resenas/` | ✓ (visibles) | ✓ | ✓ | ✓ | — | — |
+| POST | `/productos/<slug>/resenas/` | | ✓ (si recibió el producto) | ✓ (si lo recibió) | ✓ (si lo recibió) | 401 | 403 (sin rol) |
+| GET | `/productos/<slug>/resenas/mia/` | | ✓ | ✓ | ✓ | 401 | 403 (sin rol) |
+| GET | `/resenas/` | | 403 | 403 | ✓ (también ocultas) | 401 | 403 |
+| PATCH | `/resenas/<id>/` | | 403 | 403 | ✓ | 401 | 403 |
 | POST | `/pedidos/` | | ✓ | 403 | 403 | 401 | 403 |
 | POST | `/pedidos/<id>/pagar/` | | ✓ (propio) | ✓ (propio) | 403 | 401 | 403 |
 | GET | `/pedidos/`, `/pedidos/<id>/` | | ✓ (propios) | ✓ (propios) | ✓ (todos, filtro `estado`) | 401 | 403 (sin rol) |

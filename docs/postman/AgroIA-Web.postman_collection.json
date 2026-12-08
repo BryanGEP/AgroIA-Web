@@ -3859,6 +3859,404 @@
             }
           ],
           "description": "Convierte el carrito en pedido, lo paga (pago simulado) y recorre los estados con el administrador. Crear pedido exige un cliente con correo verificado (`token`); el pedido descuenta stock en una transacción."
+        },
+        {
+          "name": "Reseñas",
+          "item": [
+            {
+              "name": "Listar reseñas de un producto (público)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/productos/{{producto_slug}}/resenas/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{producto_slug}}",
+                    "resenas",
+                    ""
+                  ]
+                },
+                "description": "Sin token. Solo las visibles, de 20 en 20, con `promedio` y `distribucion`. El autor es siempre «Cliente verificado»; nunca sale el `usuario_id`.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Trae promedio y distribución\", () => { const c = pm.response.json(); pm.expect(c).to.have.property(\"promedio\"); pm.expect(c.distribucion).to.have.all.keys(\"1\",\"2\",\"3\",\"4\",\"5\"); });",
+                      "pm.test(\"No expone al usuario\", () => pm.expect(pm.response.text()).to.not.include(\"usuario_id\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reseñar sin token → 401",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/productos/{{producto_slug}}/resenas/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{producto_slug}}",
+                    "resenas",
+                    ""
+                  ]
+                },
+                "description": "Escribir una reseña pide token.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"calificacion\": 5,\n  \"texto\": \"Funcionó muy bien.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 401\", () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reseñar con calificación 9 → 400",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/productos/{{producto_slug}}/resenas/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{producto_slug}}",
+                    "resenas",
+                    ""
+                  ]
+                },
+                "description": "La calificación va de 1 a 5; se valida antes de revisar si recibió el producto.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"calificacion\": 9\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Señala la calificación\", () => pm.expect(pm.response.json().campos).to.have.property(\"calificacion\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reseñar sin haber recibido el producto → 403",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/productos/{{producto_slug}}/resenas/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{producto_slug}}",
+                    "resenas",
+                    ""
+                  ]
+                },
+                "description": "Solo quien tiene un pedido **entregado** con ese producto puede reseñarlo. Con los datos demo, el cliente todavía no tiene pedidos entregados. Una segunda reseña del mismo producto responde 409 `resena_existente`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"calificacion\": 5,\n  \"texto\": \"Funcionó muy bien.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));",
+                      "pm.test(\"Código sin_compra_entregada\", () => pm.expect(pm.response.json().error).to.eql(\"sin_compra_entregada\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Mi reseña de un producto",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/productos/{{producto_slug}}/resenas/mia/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{producto_slug}}",
+                    "resenas",
+                    "mia",
+                    ""
+                  ]
+                },
+                "description": "Dice si el usuario ya reseñó el producto (con `visible`) y si todavía puede hacerlo.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Trae puede_resenar y resena\", () => { const c = pm.response.json(); pm.expect(c.puede_resenar).to.be.a(\"boolean\"); pm.expect(c).to.have.property(\"resena\"); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Listar todas las reseñas (admin)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/resenas/?visible=false",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "resenas",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "visible",
+                      "value": "false"
+                    }
+                  ]
+                },
+                "description": "Solo administrador. Incluye las ocultas, con producto y `usuario_id`. Filtros: `producto` (slug) y `visible`.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Listar todas las reseñas como cliente → 403",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/resenas/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "resenas",
+                    ""
+                  ]
+                },
+                "description": "Solo el administrador modera.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Ocultar una reseña que no existe (admin) → 404",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/resenas/999999/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "resenas",
+                    "999999",
+                    ""
+                  ]
+                },
+                "description": "`{\"visible\": false}` la oculta y `true` la vuelve a mostrar; no se borra.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"visible\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 404\", () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     },

@@ -1,0 +1,89 @@
+{% load agroia %}
+{% comment %} Reseñas del producto (BK-57): promedio, reparto por calificación, las reseñas, y el
+   formulario solo para quien ya recibió el producto y no lo ha reseñado. Con HTMX este bloque se
+   reemplaza entero. El texto de cada reseña se muestra siempre escapado (nunca |safe): es texto de
+   un usuario. El autor es siempre «Cliente verificado»: svc-tienda no conoce nombres. {% endcomment %}
+<section id="resenas" aria-labelledby="titulo-resenas" class="mt-12 max-w-3xl">
+  <h2 id="titulo-resenas" class="mb-4 text-2xl">Reseñas</h2>
+
+  {% if resenas_error %}
+    <p class="rounded-box border border-base-300 bg-tarjeta p-4 text-suave" role="status">No pudimos cargar las reseñas en este momento. Intenta de nuevo en unos minutos.</p>
+  {% else %}
+    {% if total_resenas %}
+      <div class="mb-6 grid gap-4 rounded-box border border-base-300 bg-tarjeta p-5 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-8">
+        <div>
+          <p class="font-display text-[2.4rem] font-bold leading-none tabular-nums">{{ promedio }}<span class="text-lg font-normal text-suave"> de 5</span></p>
+          <p class="mt-1 text-xl text-andosol" role="img" aria-label="Promedio de {{ promedio }} de 5 estrellas">{{ promedio|estrellas }}</p>
+          <p class="text-sm text-suave">{{ total_resenas }} reseña{{ total_resenas|pluralize }}</p>
+        </div>
+        <dl class="flex flex-col gap-1 text-sm">
+          {% for nota, cuantas in distribucion %}
+            <div class="grid grid-cols-[4.5rem_1fr_2rem] items-center gap-2">
+              <dt>{{ nota }} estrella{{ nota|pluralize }}</dt>
+              <dd class="contents"><progress class="progress progress-primary w-full" value="{{ cuantas }}" max="{{ total_resenas }}" aria-label="{{ cuantas }} reseña{{ cuantas|pluralize }} de {{ nota }} estrella{{ nota|pluralize }}"></progress><span class="text-right tabular-nums text-suave">{{ cuantas }}</span></dd>
+            </div>
+          {% endfor %}
+        </dl>
+      </div>
+
+      <ul class="flex flex-col gap-3">
+        {% for r in resenas %}
+          <li class="rounded-box border border-base-300 bg-tarjeta p-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p class="text-lg text-andosol" role="img" aria-label="{{ r.calificacion }} de 5 estrellas">{{ r.calificacion|estrellas }}</p>
+              <p class="text-sm text-suave"><time datetime="{{ r.creado_en }}">{{ r.creado_en|fecha|date:"d/m/Y" }}</time></p>
+            </div>
+            <p class="mt-1 text-sm font-medium">{{ r.autor }}</p>
+            {% if r.texto %}<p class="mt-2 max-w-prose whitespace-pre-line break-words">{{ r.texto }}</p>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+
+      {% if hay_anterior or hay_siguiente %}
+        <nav class="mt-4 flex flex-wrap items-center justify-between gap-3" aria-label="Páginas de reseñas">
+          {% if hay_anterior %}<a class="btn border-base-300 bg-tarjeta" href="{% url 'catalogo:detalle' slug %}?resenas={{ pagina|add:-1 }}#resenas" hx-get="{% url 'catalogo:resenas' slug %}?page={{ pagina|add:-1 }}" hx-target="#resenas" hx-swap="outerHTML" rel="prev">Anteriores</a>{% else %}<span></span>{% endif %}
+          <span class="text-sm text-suave">Página {{ pagina }} de {{ total_paginas }}</span>
+          {% if hay_siguiente %}<a class="btn border-base-300 bg-tarjeta" href="{% url 'catalogo:detalle' slug %}?resenas={{ pagina|add:1 }}#resenas" hx-get="{% url 'catalogo:resenas' slug %}?page={{ pagina|add:1 }}" hx-target="#resenas" hx-swap="outerHTML" rel="next">Siguientes</a>{% else %}<span></span>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <p class="text-suave">Todavía no hay reseñas de este producto.</p>
+    {% endif %}
+
+    <div class="mt-6">
+      {% if aviso_resena %}<p class="alert alert-success mb-4" role="status">{{ aviso_resena }}</p>{% endif %}
+      {% if not usuario %}
+        <p class="text-suave"><a class="link link-primary" href="{% url 'cuentas:iniciar_sesion' %}?next={{ request.get_full_path|urlencode }}">Inicia sesión</a> para reseñar este producto si ya lo recibiste.</p>
+      {% elif mia %}
+        <p class="rounded-box border border-base-300 bg-tarjeta p-4 text-suave" role="status">{% if mia.visible %}Ya reseñaste este producto. ¡Gracias por tu opinión!{% else %}Tu reseña de este producto fue ocultada por el equipo de AgroIA.{% endif %}</p>
+      {% elif puede_resenar %}
+        <form method="post" action="{% url 'catalogo:resenar' slug %}" hx-post="{% url 'catalogo:resenar' slug %}" hx-target="#resenas" hx-swap="outerHTML" hx-indicator="#publicando-resena" class="flex flex-col gap-4 rounded-box border border-base-300 bg-tarjeta p-5" novalidate>
+          {% csrf_token %}
+          <h3 class="text-xl">Cuéntanos cómo te fue</h3>
+          {% if error_resena %}<p class="text-error" role="alert">{{ error_resena }}</p>{% endif %}
+          <fieldset class="flex flex-col gap-2" {% if errores.calificacion %}aria-describedby="error-calificacion"{% endif %}>
+            <legend class="mb-1 text-sm font-medium">Tu calificación (1 a 5)</legend>
+            <div class="join">
+              {% for n in "12345" %}
+                <input class="join-item btn border-base-300 bg-base-100 checked:border-primary checked:bg-primary checked:text-primary-content" type="radio" name="calificacion" value="{{ n }}" aria-label="{{ n }}" {% if valores.calificacion == n %}checked{% endif %} required>
+              {% endfor %}
+            </div>
+            {% if errores.calificacion %}<p id="error-calificacion" class="text-sm text-error" role="alert">{{ errores.calificacion }}</p>{% endif %}
+          </fieldset>
+          <div class="flex flex-col gap-1">
+            <label for="resena-texto" class="text-sm font-medium">Tu opinión (opcional)</label>
+            <textarea id="resena-texto" name="texto" rows="4" maxlength="1000" class="textarea w-full bg-base-100" {% if errores.texto %}aria-invalid="true" aria-describedby="error-texto"{% endif %}>{{ valores.texto }}</textarea>
+            {% if errores.texto %}<p id="error-texto" class="text-sm text-error" role="alert">{{ errores.texto }}</p>{% endif %}
+            <p class="text-sm text-suave">Hasta 1000 caracteres. Se publica como «Cliente verificado».</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="submit" class="btn btn-primary">Publicar reseña</button>
+            {% include "componentes/cargando.html" with id="publicando-resena" texto="Publicando…" %}
+          </div>
+        </form>
+      {% else %}
+        <p class="text-suave">Podrás reseñar este producto cuando recibas tu pedido.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
