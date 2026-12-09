@@ -1,8 +1,8 @@
 # Despliegue
 
-Notas de despliegue en Google Cloud. El plan completo es la tarea BK-01; este archivo empieza con lo que ya está decidido y se amplía con ella.
+Notas de despliegue en Google Cloud. Este archivo empieza con lo que ya está decidido y se amplía con ella.
 
-## HTTPS y cookies seguras (BK-06)
+## HTTPS y cookies seguras 
 
 Cloud Run termina el HTTPS y reenvía la petición al contenedor por HTTP con `X-Forwarded-Proto: https`. Los cuatro servicios Django (`web`, `svc-usuarios`, `svc-tienda`, `svc-contenido`) leen lo mismo, con `configurar_https` de `comun/agroia_comun/configuracion.py`.
 
@@ -33,3 +33,27 @@ docker compose exec -e DJANGO_DEBUG=False -e DJANGO_PROXY_SSL=True -e DJANGO_SSL
 ```
 
 Repetir con `svc-usuarios`, `svc-tienda` y `svc-contenido`. Solo debe quedar el aviso justificado arriba.
+
+## Cuota de Groq 
+
+**Fecha de la decisión:** 9 de diciembre de 2026.
+
+**Problema:** La llave gratuita de Groq tiene un límite de tokens por minuto y una cuota diaria. Las pruebas completas (matriz de seguridad, prueba de eventos) y la demo de la Entrega 5 gastan tokens, y con la llave gratuita el agente puede responder 503 si se agota la cuota.
+
+**Opción elegida (propuesta para revisar con el equipo):** Usar la **llave gratuita** con un **modelo de respaldo** configurable en el repo del agente (BryanGEP/AgroIA). Si el equipo decide usar una llave de pago, se actualizará este documento.
+
+**Cómo funciona la opción elegida:**
+- La llave gratuita se sigue usando por defecto.
+- Si Groq rechaza una llamada por límite de cuota, el agente puede usar un **modelo de respaldo** configurado con `LLM_PROVIDER` y `LLM_MODEL` en el repo del agente.
+- El cambio se hace en el repo del agente, no en este repo.
+- `IA_WORKER_HILOS` se mantiene en 2 (el valor actual para la llave gratuita).
+
+**Costo:** 0 (solo la llave gratuita).
+
+**Si el equipo prefiere una llave de pago:**
+- Se necesitaría una tarjeta con límite de gasto.
+- La llave viviría en Secret Manager (nunca en el repo).
+- `IA_WORKER_HILOS` se podría subir (por ejemplo, a 4).
+- El costo dependería del uso (Groq cobra por tokens).
+
+**Decisión pendiente:** Confirmar con Bryan e Isis si están de acuerdo con la opción de la llave gratuita con modelo de respaldo, o si prefieren la llave de pago.
