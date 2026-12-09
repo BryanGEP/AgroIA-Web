@@ -404,7 +404,7 @@ En el navegador, http://localhost:8000, con `cliente@demo.agroia.test` o `admin@
 
 | Riesgo | Por qué se acepta | Cuándo se resuelve |
 | --- | --- | --- |
-| Un evento se pierde si Redis está caído al publicar, o si el proceso muere entre el commit y el `XADD` | Hoy los eventos de negocio solo alimentan la bitácora. Queda la línea `evento_no_publicado` con el sobre, para republicarlo a mano | Patrón *outbox* cuando un evento perdido tenga consecuencias de negocio |
+| Un evento se pierde si Redis está caído al publicar, o si el proceso muere entre el commit y el `XADD` | Hoy los eventos de negocio solo alimentan la bitácora. Queda la línea `evento_no_publicado` con el sobre, para republicarlo a mano | Resuelto después con el patrón *outbox* (BK-68, ver `docs/eventos.md`, «Outbox») |
 | La pregunta puede quedar más de 24 h en el archivo AOF de Redis, hasta que se reescribe | Es un archivo local de desarrollo; `BGREWRITEAOF` lo limpia al momento | Entrega 5, con Memorystore |
 | Cuota gratuita de Groq: límite de tokens por minuto y cuota diaria | El worker usa 2 hilos y reintenta. La matriz marca aparte las filas sin agente, sin contarlas como falla. Las corridas completas se planean al inicio del día | Una llave de pago permite subir `IA_WORKER_HILOS` |
 | Redis y MongoDB sin contraseña ni TLS; contenedores como root; servidores de desarrollo | Solo en la red interna de Docker, con sus puertos en `127.0.0.1` | Entrega 5 |
@@ -422,5 +422,5 @@ En el navegador, http://localhost:8000, con `cliente@demo.agroia.test` o `admin@
 - **Volver a aceptar el aviso de privacidad:** el aviso subió a la versión 2026-11 y los usuarios existentes conservan la 2026-10. Falta que svc-usuarios entregue la versión aceptada y un endpoint para aceptar la vigente, la pantalla «Actualizamos el aviso de privacidad» en web con su middleware, decidir qué pasa si no la acepta y que `cargar_usuarios_demo` guarde la versión vigente. Detalle en el plan de la [definición técnica](definicion-tecnica.md#plan-de-construcción).
 - **Cuota de Groq:** llave de pago o un modelo de respaldo para las corridas completas y para más hilos en el worker.
 - **Modelo de visión:** el diagnóstico responde `modelo_no_disponible` hasta que exista; el flujo asíncrono ya está listo.
-- **Outbox** para los eventos de negocio, si dejan de ser solo de auditoría.
+- ~~**Outbox** para los eventos de negocio~~: hecho en BK-68 (`docs/eventos.md`, «Outbox»).
 - **Jira:** cargar el Sprint 4 con los puntos acordados.

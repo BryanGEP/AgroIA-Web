@@ -46,6 +46,12 @@ services:
       - ./comun:/comun
       - ./ruff.toml:/ruff.toml:ro
 
+  svc-tienda-eventos:
+    volumes:
+      - ./svc-tienda:/app
+      - ./comun:/comun
+      - ./ruff.toml:/ruff.toml:ro
+
   svc-contenido-eventos:
     volumes:
       - ./svc-contenido:/app

@@ -31,7 +31,7 @@ Si algo de este archivo contradice esos documentos, gana este archivo; avisa de 
 
 Dentro de Docker cada servicio escucha en el puerto 8000 y se llama por su nombre (`http://svc-tienda:8000`).
 
-Además corren `agente` (el agente del repo BryanGEP/AgroIA, construido desde GitHub; svc-ia lo llama por HTTP) y `agente-db` (su base de conocimiento, PostgreSQL con pgvector, que solo usa el agente), tres procesos de eventos (misma imagen que su servicio, otro comando): `svc-contenido-eventos` (bitácora y resultados de la IA), `svc-usuarios-eventos` (correos) y `svc-ia-worker` (atiende las solicitudes de IA y llama al agente), más `postgres`, `mongo` y `redis`: trece contenedores.
+Además corren `agente` (el agente del repo BryanGEP/AgroIA, construido desde GitHub; svc-ia lo llama por HTTP) y `agente-db` (su base de conocimiento, PostgreSQL con pgvector, que solo usa el agente), cuatro procesos de eventos (misma imagen que su servicio, otro comando): `svc-contenido-eventos` (bitácora y resultados de la IA), `svc-usuarios-eventos` (correos y outbox de usuarios), `svc-tienda-eventos` (outbox de pedidos) y `svc-ia-worker` (atiende las solicitudes de IA y llama al agente), más `postgres`, `mongo` y `redis`: catorce contenedores.
 
 ## Estructura
 

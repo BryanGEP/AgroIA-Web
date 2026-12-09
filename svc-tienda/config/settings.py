@@ -74,6 +74,8 @@ INSTALLED_APPS = [
     "rest_framework",
     "django_filters",
     "drf_spectacular",
+    # Outbox de eventos (BK-68): tabla outbox_evento, migraciones en comun.
+    "agroia_comun.outbox",
     "apps.catalogo",
     "apps.pedidos",
     "apps.resenas",

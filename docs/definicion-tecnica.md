@@ -59,7 +59,7 @@ El gateway es el único punto de entrada: recibe al navegador y reparte cada pet
 
 ## Servicios
 
-Son cinco servicios propios, tres procesos de eventos (`svc-contenido-eventos`, `svc-usuarios-eventos` y `svc-ia-worker`), el contenedor `agente` (construido desde el repo AgroIA) con su base de conocimiento `agente-db`, y tres de infraestructura: trece contenedores. Catálogo y pedidos se juntan en `svc-tienda`, y agente y diagnóstico en `svc-ia`, para no mantener seis servicios en cuatro semanas.
+Son cinco servicios propios, cuatro procesos de eventos (`svc-contenido-eventos`, `svc-usuarios-eventos`, `svc-tienda-eventos` y `svc-ia-worker`), el contenedor `agente` (construido desde el repo AgroIA) con su base de conocimiento `agente-db`, y tres de infraestructura: catorce contenedores. Catálogo y pedidos se juntan en `svc-tienda`, y agente y diagnóstico en `svc-ia`, para no mantener seis servicios en cuatro semanas.
 
 | Servicio | Responsabilidad | Base de datos | Puerto local | Pieza del maestro |
 | --- | --- | --- | --- | --- |
@@ -68,7 +68,8 @@ Son cinco servicios propios, tres procesos de eventos (`svc-contenido-eventos`, 
 | `svc-tienda` | Categorías, productos, stock, carrito y pedidos | PostgreSQL `tienda_db` | 8002 | Negocio principal |
 | `svc-contenido` | Conversaciones con el agente, historial de diagnósticos y bitácora de actividad | MongoDB `contenido` | 8003 | Datos no estructurados |
 | `svc-contenido-eventos` | Consumidor de eventos de svc-contenido (misma imagen, `python manage.py consumir_eventos`): guarda en la bitácora, y en la conversación o el diagnóstico lo que responde la IA | MongoDB `contenido` | no se publica | Comunicación asíncrona |
-| `svc-usuarios-eventos` | Consumidor de correos de svc-usuarios (misma imagen, `python manage.py consumir_eventos`): envía los correos de `correo_solicitado` y genera el token de cada enlace. Monta la llave privada JWT en solo lectura porque la configuración del servicio la exige; no firma tokens | PostgreSQL `usuarios_db` | no se publica | Comunicación asíncrona |
+| `svc-usuarios-eventos` | Consumidor de correos de svc-usuarios (misma imagen, `python manage.py consumir_eventos`): envía los correos de `correo_solicitado`, genera el token de cada enlace y, en un hilo, lleva el relevo del outbox de usuarios (BK-68). Monta la llave privada JWT en solo lectura porque la configuración del servicio la exige; no firma tokens | PostgreSQL `usuarios_db` | no se publica | Comunicación asíncrona |
+| `svc-tienda-eventos` | Relevo del outbox de svc-tienda (misma imagen, `python manage.py publicar_outbox`): publica en Redis los eventos de pedidos guardados en `outbox_evento` | PostgreSQL `tienda_db` | no se publica | Comunicación asíncrona |
 | `svc-ia` | Adaptador: traduce el contrato al agente y clasifica imágenes de aguacate (modelo pendiente). Sus endpoints síncronos quedan por compatibilidad | ninguna | 8004 | Integración de IA |
 | `svc-ia-worker` | Worker de svc-ia (misma imagen, `python -m app.worker`, `IA_WORKER_HILOS` hilos): atiende las solicitudes de IA que llegan por eventos, llama al agente o al clasificador y publica el resultado | ninguna (Redis para los eventos y la copia temporal de la foto) | no se publica | Comunicación asíncrona |
 | `agente` | Agente conversacional del repo BryanGEP/AgroIA, construido desde GitHub (`main:svc-agente`): LangChain + Groq con herramientas (RAG, reglas y Bayes). Solo red interna | PostgreSQL + pgvector `conocimiento` (en `agente-db`) | 8005 (solo pruebas) | — |
@@ -391,7 +392,7 @@ Todo el sistema se levanta con `docker compose up --build` desde la raíz. Cada 
 
 **`docker-compose.yml` debe incluir:**
 
-- Los trece contenedores de la tabla de servicios (incluidos `agente`, `agente-db` y los tres procesos de eventos), en una red interna común. El modelo de embeddings del agente (~471 MB) se guarda en el volumen `modelos_hf`.
+- Los catorce contenedores de la tabla de servicios (incluidos `agente`, `agente-db` y los cuatro procesos de eventos), en una red interna común. El modelo de embeddings del agente (~471 MB) se guarda en el volumen `modelos_hf`.
 - `postgres` con un script en `infra/postgres/init.sql` que crea `usuarios_db`, `tienda_db` y `web_db` (sesiones del gateway), cada una con su propio usuario (`usuarios`, `tienda`, `web`). Las contraseñas no van en el script: psql las lee del entorno con `\getenv`. Solo corre la primera vez que se crea el volumen; para repetirlo, `docker compose down -v` (borra los datos).
 - Volúmenes con nombre para PostgreSQL, MongoDB y Redis, para no perder datos al reiniciar. Redis con `--appendonly yes` y `--maxmemory-policy noeviction` (ver [`eventos.md`](eventos.md#infraestructura)).
 - Puertos publicados solo en `127.0.0.1` (también los de las bases): sirven para probar desde la computadora y no quedan visibles en la red.
