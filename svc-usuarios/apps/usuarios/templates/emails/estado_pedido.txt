@@ -1,0 +1,9 @@
+Hola {{ nombre }},
+
+Te escribimos para avisarte que el estado de tu pedido #{{ pedido_id }} ha cambiado.
+El nuevo estado es: {{ estado_nuevo }}.
+
+Puedes revisar los detalles de tu compra iniciando sesión en tu cuenta de AgroIA Web.
+
+Saludos,
+El equipo de AgroIA
