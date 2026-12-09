@@ -39,7 +39,8 @@ def registrar_usuario(
 
     Al confirmar publica `usuario_registrado` (solo el id y el rol: ni correo ni nombre) y
     `correo_solicitado` (el consumidor de correos envía la verificación). Si Redis no
-    responde, el registro no falla: queda `evento_no_publicado` en el log."""
+    responde, el registro no falla: queda `outbox_publicacion_fallida` en el log y el relevo
+    del outbox lo publica después."""
     with transaction.atomic():
         usuario = Usuario.objects.create_user(
             email=email,

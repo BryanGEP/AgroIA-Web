@@ -125,6 +125,8 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "rest_framework_simplejwt.token_blacklist",
     "axes",
+    # Outbox de eventos (BK-68): tabla outbox_evento, migraciones en comun.
+    "agroia_comun.outbox",
     "apps.usuarios",
 ]
 

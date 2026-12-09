@@ -1,6 +1,7 @@
-# Entorno local de AgroIA-Web: cinco servicios propios, dos consumidores de eventos
-# (svc-usuarios-eventos y svc-contenido-eventos), el agente (repo AgroIA) con su base de
-# conocimiento (agente-db) y tres de infraestructura: doce contenedores.
+# Entorno local de AgroIA-Web: cinco servicios propios, cuatro procesos de eventos
+# (svc-usuarios-eventos, svc-contenido-eventos, svc-tienda-eventos y svc-ia-worker), el
+# agente (repo AgroIA) con su base de conocimiento (agente-db) y tres de infraestructura:
+# catorce contenedores.
 #
 #   docker compose up --build                          # desarrollo (con docker-compose.override.yml)
 #   docker compose -f docker-compose.yml up --build -d  # producción: gunicorn y uvicorn sin --reload
@@ -141,7 +142,7 @@ services:
     build:
       context: .
       dockerfile: svc-tienda/Dockerfile
-    environment:
+    environment: &svc-tienda-env
       <<: [*django-env, *postgres-env, *eventos-env]
       POSTGRES_DB: tienda_db
       POSTGRES_USER: tienda
@@ -153,6 +154,26 @@ services:
         target: jwt_publica.pem
     ports:
       - "127.0.0.1:8002:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [agroia]
+
+  # Relevo del outbox de svc-tienda (BK-68): publica en Redis los eventos de pedidos que
+  # quedaron guardados en su base. svc-usuarios lleva el suyo dentro de svc-usuarios-eventos.
+  svc-tienda-eventos:
+    build:
+      context: .
+      dockerfile: svc-tienda/Dockerfile
+    command: ["python", "manage.py", "publicar_outbox"]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment: *svc-tienda-env
+    secrets:
+      - source: jwt_publica
+        target: jwt_publica.pem
     depends_on:
       postgres:
         condition: service_healthy
