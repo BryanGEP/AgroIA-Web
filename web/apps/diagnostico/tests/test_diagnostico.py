@@ -318,3 +318,41 @@ def test_la_imagen_procesada_de_otro_da_404_y_pide_sesion(client, servicios, con
         error(404, "no_encontrado"),
     )
     assert client.get(f"/diagnostico/{ID}/imagen-procesada/").status_code == 404
+
+
+JPEG = b"\xff\xd8\xff\xe0" + b"0" * 32
+
+
+@pytest.mark.parametrize("tipo", ["application/octet-stream", "binary/octet-stream", ""])
+def test_imagen_procesada_con_tipo_generico_se_sirve_si_es_una_imagen(
+    client, servicios, con_sesion, tipo
+):
+    """Con Cloud Storage svc-contenido puede mandarla sin image/*: manda la firma del archivo."""
+    con_sesion()
+    servicios.responder(
+        "GET",
+        "svc-contenido",
+        f"/api/v1/diagnosticos/{ID}/imagen-procesada/",
+        httpx.Response(200, content=JPEG, headers={"Content-Type": tipo}),
+    )
+
+    respuesta = client.get(f"/diagnostico/{ID}/imagen-procesada/")
+
+    assert respuesta.status_code == 200
+    assert respuesta["Content-Type"] == "image/jpeg"
+    assert respuesta["X-Content-Type-Options"] == "nosniff"
+    assert respuesta.content == JPEG
+
+
+def test_un_archivo_generico_que_no_es_imagen_da_404(client, servicios, con_sesion):
+    con_sesion()
+    servicios.responder(
+        "GET",
+        "svc-contenido",
+        f"/api/v1/diagnosticos/{ID}/imagen-procesada/",
+        httpx.Response(
+            200, content=b"<html>", headers={"Content-Type": "application/octet-stream"}
+        ),
+    )
+
+    assert client.get(f"/diagnostico/{ID}/imagen-procesada/").status_code == 404
