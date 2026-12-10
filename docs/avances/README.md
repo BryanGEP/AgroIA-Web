@@ -23,3 +23,4 @@ Un documento por fase o avance grande: qué se construyó, decisiones, verificac
 | Cierre · Corrida final, evidencia del flujo asíncrono, Scrum y documento de la entrega | 2026-11-26 | [entregable-4.md](../entregable-4.md) | Entrega 4 |
 | Entrega 5 · Modelo de visión: conversión a ONNX, servicio en svc-ia y fotos de campo | 2026-12-04 | [modelo-vision.md](modelo-vision.md) | Entrega 5 |
 | Entrega 5 · Quitar el fondo con U²-Net y diagnóstico experimental | 2026-12-09 | [vision-quitar-fondo.md](vision-quitar-fondo.md) | Entrega 5 |
+| Entrega 5 · Antes de la nube: contenedores sin chmod, fotos demo en WebP y acciones del panel | 2026-12-09 | [antes-de-la-nube.md](antes-de-la-nube.md) | Entrega 5 |

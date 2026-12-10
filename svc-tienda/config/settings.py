@@ -5,6 +5,7 @@ Docker las pasa docker-compose.yml; en pytest, config/settings_pruebas.py comple
 las que falten.
 """
 
+import mimetypes
 import os
 from decimal import Decimal
 from pathlib import Path
@@ -132,6 +133,10 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# python:3.12-slim no trae /etc/mime.types y Python 3.12 no conoce .webp: sin esto los
+# archivos .webp salen como application/octet-stream y el gateway (que solo reenvía image/*)
+# responde 404.
+mimetypes.add_type("image/webp", ".webp")
 
 # Archivos siempre con default_storage: en la Entrega 5 se pasa a Cloud Storage
 # cambiando solo esta configuración.

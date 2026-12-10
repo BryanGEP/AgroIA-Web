@@ -12,7 +12,7 @@
 
 services:
   web:
-    command: ["sh", "-c", "python manage.py migrate && python manage.py tailwind build && python manage.py runserver 0.0.0.0:8000"]
+    command: ["sh", "-c", "python manage.py migrate && rm -f static/css/agroia.css && python manage.py tailwind build && python manage.py runserver 0.0.0.0:8000"]
     volumes:
       - ./web:/app
       - ./comun:/comun

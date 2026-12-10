@@ -1,3 +1,6 @@
+import logging
+import re
+
 import redis
 from drf_spectacular.utils import OpenApiExample, OpenApiResponse, extend_schema
 from rest_framework import serializers, status, viewsets
@@ -8,6 +11,7 @@ from rest_framework.views import APIView
 from agroia_comun.errores import ErrorDeNegocio
 from agroia_comun.eventos import operacion as eventos_lib
 from agroia_comun.permisos import EsAdministrador
+from agroia_comun.seguridad import registrar_evento
 from apps.bitacora import servicios
 from apps.bitacora.serializers import EventoSerializer, FiltroBitacoraSerializer
 
@@ -172,27 +176,77 @@ class EstadoEventosView(APIView):
         return Response(datos)
 
 
+ID_FALLIDO = re.compile(r"^\d{1,20}-\d{1,10}$")  # id de mensaje de Redis Streams
+logger = logging.getLogger(__name__)
+
+
+class AccionSobreFallidoSerializer(serializers.Serializer):
+    evento_id = serializers.CharField(
+        help_text="Id del mensaje en el stream de fallidos (`1795210684000-0`), como lo da "
+        "`GET /eventos/estado/`."
+    )
+
+
+def _sobre_fallido(request, accion: str, operacion) -> Response:
+    """Reprocesar o descartar un fallido. En un error responde solo el nombre de la excepción
+    (el detalle va al log) y deja en el log de seguridad qué administrador lo hizo, sin los
+    datos del evento."""
+    evento_id = request.data.get("evento_id")
+    if not isinstance(evento_id, str) or not ID_FALLIDO.match(evento_id):
+        return Response(
+            {
+                "error": "validacion",
+                "detalle": "evento_id debe ser el id de un fallido (por ejemplo, 1795210684000-0).",
+                "campos": {"evento_id": ["No es un id de mensaje válido."]},
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    try:
+        resultado = operacion(ids=[evento_id])
+    except Exception as error:
+        logger.exception("No se pudo %s el fallido %s", accion, evento_id)
+        registrar_evento(
+            f"fallido_{accion}", request, evento_id=evento_id, resultado=type(error).__name__
+        )
+        return Response(
+            {"error": f"{accion}_fallido", "detalle": type(error).__name__},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+    registrar_evento(f"fallido_{accion}", request, evento_id=evento_id, resultado="ok")
+    return Response(resultado)
+
+
+DOC_ACCION = {
+    "request": AccionSobreFallidoSerializer,
+    "responses": {
+        200: OpenApiResponse(description="Resultado de la operación."),
+        400: OpenApiResponse(description="`validacion`: falta evento_id o no es válido."),
+        401: OpenApiResponse(description="Sin token."),
+        403: OpenApiResponse(description="No es administrador."),
+        500: OpenApiResponse(description="Falló: `detalle` es solo el nombre de la excepción."),
+    },
+}
+
+
+@extend_schema(
+    summary="Reprocesar un evento fallido",
+    description="Lo vuelve a publicar. Solo administradores; queda en el log de seguridad "
+    "(`fallido_reprocesar`) con quién lo hizo.",
+    **DOC_ACCION,
+)
 @api_view(["POST"])
 @permission_classes([EsAdministrador])
 def eventos_reprocesar(request):
-    evento_id = request.data.get("evento_id")
-    if not evento_id:
-        return Response({"error": "validacion", "detalle": "Falta evento_id."}, status=400)
-    try:
-        resultado = eventos_lib.reprocesar(ids=[evento_id])
-        return Response(resultado)
-    except Exception as e:
-        return Response({"error": "reprocesar_fallido", "detalle": str(e)}, status=500)
+    return _sobre_fallido(request, "reprocesar", eventos_lib.reprocesar)
 
 
+@extend_schema(
+    summary="Descartar un evento fallido",
+    description="Lo borra del stream de fallidos sin volver a publicarlo. Solo administradores; "
+    "queda en el log de seguridad (`fallido_descartar`) con quién lo hizo.",
+    **DOC_ACCION,
+)
 @api_view(["POST"])
 @permission_classes([EsAdministrador])
 def eventos_descartar(request):
-    evento_id = request.data.get("evento_id")
-    if not evento_id:
-        return Response({"error": "validacion", "detalle": "Falta evento_id."}, status=400)
-    try:
-        resultado = eventos_lib.descartar(ids=[evento_id])
-        return Response(resultado)
-    except Exception as e:
-        return Response({"error": "descartar_fallido", "detalle": str(e)}, status=500)
+    return _sobre_fallido(request, "descartar", eventos_lib.descartar)

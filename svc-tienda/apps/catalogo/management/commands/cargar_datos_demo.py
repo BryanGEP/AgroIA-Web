@@ -45,7 +45,7 @@ PRODUCTOS = [
             "intervalo_seguridad": "1 día",
             "presentacion": "Bolsa de 1 kg",
         },
-        "oxicloruro.jpg",
+        "oxicloruro.webp",
     ),
     (
         "caldo-bordeles-1-kg",
@@ -65,7 +65,7 @@ PRODUCTOS = [
             "dosis": "1 kg en 100 L de agua",
             "presentacion": "Bolsa de 1 kg",
         },
-        "caldo-bordeles.jpg",
+        "caldo-bordeles.webp",
     ),
     (
         "azoxistrobina-25-sc-1-l",
@@ -87,7 +87,7 @@ PRODUCTOS = [
             "intervalo_seguridad": "7 días",
             "categoria_toxicologica": "Ligeramente tóxico (banda verde)",
         },
-        "azoxistrobina.jpg",
+        "azoxistrobina.webp",
     ),
     (
         "azufre-humectable-80-5-kg",
@@ -107,7 +107,7 @@ PRODUCTOS = [
             "dosis": "3 a 5 kg/ha",
             "presentacion": "Saco de 5 kg",
         },
-        "azufre.jpg",
+        "azufre.webp",
     ),
     (
         "urea-46-costal-50-kg",
@@ -127,7 +127,7 @@ PRODUCTOS = [
             "dosis": "Según análisis de suelo",
             "presentacion": "Costal de 50 kg",
         },
-        "urea.jpg",
+        "urea.webp",
     ),
     (
         "triple-17-costal-50-kg",
@@ -147,7 +147,7 @@ PRODUCTOS = [
             "composicion": {"N": "17%", "P2O5": "17%", "K2O": "17%"},
             "presentacion": "Costal de 50 kg",
         },
-        "triple-17.jpg",
+        "triple-17.webp",
     ),
     (
         "nitrato-de-potasio-25-kg",
@@ -167,7 +167,7 @@ PRODUCTOS = [
             "uso": "Fertirriego y aplicación foliar",
             "presentacion": "Saco de 25 kg",
         },
-        "nitrato-potasio.jpg",
+        "nitrato-potasio.webp",
     ),
     (
         "quelato-de-zinc-y-boro-1-l",
@@ -183,7 +183,7 @@ PRODUCTOS = [
             "No mezclar con productos de reacción alcalina."
         ),
         {"composicion": {"Zn": "5%", "B": "2%"}, "dosis": "1 a 2 L/ha", "aplicacion": "Foliar"},
-        "quelato-zinc.jpg",
+        "quelato-zinc.webp",
     ),
     (
         "composta-de-lombriz-40-kg",
@@ -203,7 +203,7 @@ PRODUCTOS = [
             "presentacion": "Costal de 40 kg",
             "certificacion": "Orgánico",
         },
-        "composta.jpg",
+        "composta.webp",
     ),
     (
         "tijera-de-poda-profesional",
@@ -219,7 +219,7 @@ PRODUCTOS = [
             "que cicatricen rápido."
         ),
         {"material": "Acero al carbono", "corte_maximo": "25 mm", "garantia": "1 año"},
-        "tijera-poda.jpg",
+        "tijera-poda.webp",
     ),
     (
         "serrote-de-poda-curvo",
@@ -235,7 +235,7 @@ PRODUCTOS = [
             "corte sea rápido y seguro."
         ),
         {"longitud_hoja": "33 cm", "material": "Acero SK5", "incluye": "Funda"},
-        "serrote-poda.jpg",
+        "serrote-poda.webp",
     ),
     (
         "cortador-de-aguacate-con-bolsa",
@@ -251,7 +251,7 @@ PRODUCTOS = [
             "de cada jornada para evitar hongos."
         ),
         {"longitud_garrocha": "Extensible hasta 4 m", "material": "Aluminio y lona"},
-        "cortador-aguacate.jpg",
+        "cortador-aguacate.webp",
     ),
     (
         "bomba-aspersora-de-mochila-20-l",
@@ -267,7 +267,7 @@ PRODUCTOS = [
             "evitar mezclas incompatibles."
         ),
         {"capacidad": "20 L", "presion_maxima": "6 bar", "boquillas": "Cono y abanico"},
-        "aspersora.jpg",
+        "aspersora.webp",
     ),
     (
         "manguera-de-goteo-16-mm-100-m",
@@ -287,7 +287,7 @@ PRODUCTOS = [
             "caudal": "2 L/h",
             "longitud": "100 m",
         },
-        "manguera-goteo.jpg",
+        "manguera-goteo.webp",
     ),
     (
         "microaspersor-giratorio-paquete-50",
@@ -303,7 +303,7 @@ PRODUCTOS = [
             "cultivo y revisa que no se tapen con frecuencia."
         ),
         {"caudal": "40 L/h", "radio": "3 m", "piezas": 50},
-        "microaspersor.jpg",
+        "microaspersor.webp",
     ),
     (
         "filtro-de-anillos-1-pulgada",
@@ -319,7 +319,7 @@ PRODUCTOS = [
             "vida de todo el sistema."
         ),
         {"conexion": "1 pulgada", "malla": "120 mesh", "caudal_maximo": "5 m³/h"},
-        "filtro-anillos.jpg",
+        "filtro-anillos.webp",
     ),
     (
         "tensiometro-para-suelo-30-cm",
@@ -335,7 +335,7 @@ PRODUCTOS = [
             "cebado con agua para que la lectura sea confiable."
         ),
         {"profundidad": "30 cm", "rango": "0 a 100 cbar"},
-        "tensiometro.jpg",
+        "tensiometro.webp",
     ),
     (
         "guantes-de-nitrilo-par",
@@ -351,7 +351,7 @@ PRODUCTOS = [
             "cada uso y revisa que no tengan roturas antes de usarlos."
         ),
         {"material": "Nitrilo", "largo": "33 cm", "tallas": ["M", "G", "XG"]},
-        "guantes-nitrilo.jpg",
+        "guantes-nitrilo.webp",
     ),
     (
         "mascarilla-con-filtros-para-vapores",
@@ -367,7 +367,7 @@ PRODUCTOS = [
             "cuando notes olor o dificultad para respirar."
         ),
         {"filtros": "Vapores orgánicos y partículas P95", "incluye_cartuchos": True},
-        "mascarilla.jpg",
+        "mascarilla.webp",
     ),
     (
         "malla-sombra-50-4x25-m",
@@ -383,7 +383,7 @@ PRODUCTOS = [
             "acumule agua ni se rasgue."
         ),
         {"sombra": "50%", "medidas": "4 x 25 m", "proteccion_uv": True},
-        "malla-sombra.jpg",
+        "malla-sombra.webp",
     ),
 ]
 
@@ -398,7 +398,7 @@ class Command(BaseCommand):
         from django.core.files.storage import default_storage
 
         origen = Path(__file__).parent / "fotos_demo"
-        for foto in origen.glob("*.jpg"):
+        for foto in origen.glob("*.webp"):
             with open(foto, "rb") as f:
                 contenido = f.read()
             ruta = f"productos/{foto.name}"

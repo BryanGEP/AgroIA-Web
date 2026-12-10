@@ -36,10 +36,22 @@ COPY ruff.toml /ruff.toml
 COPY --chown=agroia:agroia web/ .
 
 USER agroia
+# Carpeta de los archivos que se suben en ejecución (default_storage), creada aquí con dueño
+# agroia: el contenedor arranca sin chmod a mano (en Cloud Run no hay forma de hacerlo).
+RUN mkdir -p /app/media
+# CSS de Tailwind y estáticos reunidos al construir la imagen, no al arrancar: así el
+# contenedor no escribe en static/ en tiempo de ejecución. Estas variables y la llave vacía
+# solo existen en este paso (no quedan en la imagen): tailwind build y collectstatic no usan
+# la base, no firman nada ni validan tokens, pero settings.py las pide.
+RUN touch /tmp/sin-llave.pem \
+    && DJANGO_DEBUG=True JWT_PUBLIC_KEY_PATH=/tmp/sin-llave.pem \
+       DJANGO_SECRET_KEY=solo-para-construir-los-estaticos \
+       POSTGRES_DB=sin-base POSTGRES_USER=sin-base POSTGRES_PASSWORD=sin-base \
+       sh -c "python manage.py tailwind build && python manage.py collectstatic --noinput" \
+    && rm /tmp/sin-llave.pem
 EXPOSE 8000
 
-# Producción (BK-05): migraciones, compilar el CSS (static/css/agroia.css), reunir los
-# estáticos en staticfiles/ (los sirve WhiteNoise) y gunicorn. En desarrollo,
-# docker-compose.override.yml lo cambia por runserver. El timeout de 60 s deja margen a las
+# Producción (BK-05): migraciones y gunicorn (el CSS y staticfiles/, que sirve WhiteNoise, ya
+# vienen en la imagen). En desarrollo, docker-compose.override.yml lo cambia por runserver. El timeout de 60 s deja margen a las
 # llamadas a la IA (IA_TIMEOUT, 50 s).
-CMD ["sh", "-c", "python manage.py migrate && python manage.py tailwind build && python manage.py collectstatic --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --worker-class gthread --workers ${GUNICORN_WORKERS:-2} --threads ${GUNICORN_HILOS:-4} --timeout 60"]
+CMD ["sh", "-c", "python manage.py migrate && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --worker-class gthread --workers ${GUNICORN_WORKERS:-2} --threads ${GUNICORN_HILOS:-4} --timeout 60"]
