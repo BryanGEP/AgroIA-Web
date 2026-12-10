@@ -211,3 +211,20 @@ Se cargará a Jira como evidencia de los dailies de cada sprint.
 - Parte 3 de BK-19: actualizar la documentación (definición técnica, eventos, Postman, README) que todavía dice que no hay modelo.
 
 **Bloqueos:** Ninguno.
+
+
+## 2026-12-09 · Sprint 5
+
+**Integrante:** Bryan Gael Esquivel Pérez
+
+**Qué se hizo:**
+- Quitado de fondo con U²-Net (u2netp) en svc-ia antes de clasificar, igual que en el proyecto original de detección: recorta el aguacate y lo centra sobre fondo blanco. Es idéntico a rembg 2.0.87 sin instalarlo completo.
+- Aciertos con fotos de campo: de 17 a 26 de 55. La confianza del modelo no separa aciertos de errores, así que no se usa umbral.
+- Diagnóstico marcado como «Experimental», con aviso, imagen procesada junto al resultado, sin productos sugeridos y «no concluyente» cuando no hay aguacate o falla el quitado de fondo.
+- Imagen procesada guardada en svc-contenido con las mismas reglas de acceso que la foto original.
+
+**Qué sigue:**
+- Revisión antes de la nube: configuración de producción, permisos de los contenedores sin root, fotos en WebP, panel de eventos, matriz y Postman.
+- Despliegue en Cloud Run.
+
+**Bloqueos:** No se tienen las fotos del dataset ni fotos de campo de antracnosis para completar la medición.
