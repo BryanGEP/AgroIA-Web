@@ -19,7 +19,7 @@ web ──► svc-contenido ──evento ia-solicitudes──► svc-ia-worker �
 
 - Grupo `svc-ia` sobre `agroia:eventos:ia-solicitudes`, con `IA_WORKER_HILOS` hilos (2): una respuesta tarda hasta 30 s y las preguntas de varios usuarios no se forman en fila. 2 por defecto: con la llave gratuita de Groq, 3 llamadas a la vez provocan `RateLimitError` y respuestas de 11 a 39 s; con una llave de pago se puede subir.
 - `ia_pregunta_solicitada` → llama al agente → publica `ia_respuesta_generada` o `ia_respuesta_fallida`. Reintenta (2 veces, 5 y 10 s) el tiempo agotado, la falta de conexión, los 5xx y el 429; al agotarlos publica la fallida con `agente_no_disponible`. Otro 4xx o una respuesta vacía: la fallida con `pregunta_invalida` al momento.
-- `diagnostico_solicitado` → lee la copia temporal de la foto en Redis (`agroia:ia:imagen:<solicitud_id>`), comprueba la firma y clasifica; hoy publica `diagnostico_fallido` con `modelo_no_disponible`. Borra la copia en cuanto la procesa.
+- `diagnostico_solicitado` → lee la copia temporal de la foto en Redis (`agroia:ia:imagen:<solicitud_id>`), comprueba la firma y clasifica con el modelo de visión; publica `diagnostico_generado`, o `diagnostico_fallido` con `modelo_no_disponible` (no hay modelo) o `clasificador_fallo` (la imagen no se puede leer, sin reintentar; o el modelo falla tras los reintentos). Borra la copia en cuanto la procesa. Carga el modelo al arrancar (`worker_iniciado` lleva `modelo_vision`).
 - **Idempotencia:** candado `agroia:ia:candado:<solicitud_id>` (`procesando` con vencimiento y después `hecho`, 24 h): la misma solicitud no llama dos veces al agente. Una solicitud vencida no se atiende (`vencida`).
 - **Correlación:** hereda la del sobre, así que el resultado sale con la de la petición del navegador. La API valida `X-Correlacion-Id` con un middleware y la incluye en el log `seguridad`.
 - **Logs:** nunca la pregunta, el historial ni la respuesta; solo ids, tipos y motivos.
@@ -63,9 +63,24 @@ Si el agente no responde, devuelve un error, una respuesta vacía o tarda más d
 
 `multipart/form-data` con `imagen` (JPG o PNG, máximo 5 MB, validada por sus primeros bytes, no por la extensión). Devuelve `{"id", "estado", "clase", "confianza", "probabilidades", "modelo_version"}`; `probabilidades` y `modelo_version` se agregaron al contrato porque svc-contenido los necesita para guardar el diagnóstico.
 
-**Hoy no hay modelo de visión**: el modelo todavía no existe en ningún repo y llega en una entrega posterior. Después de validar la imagen, el endpoint responde **503 `modelo_no_disponible`** ("El modelo de diagnóstico se integrará en una entrega posterior."). No se generan resultados aleatorios ni falsos.
+**Modelo de visión:** `modelos/vision-v1.onnx` (`aguacate-vgg16-v1`: VGG16 entrenado con 3983 fotos de frutos, convertido a ONNX y cuantizado a int8, 14.5 MB), servido con onnxruntime en CPU, sin TensorFlow. `modelos/vision-v1.json` dice el orden de las clases en la salida (`antracnosis`, `sano`, `rona`), la entrada (224×224, RGB, NHWC, de 0 a 1), el redimensionado (directo, NEAREST, como en el entrenamiento), si la salida ya es softmax y el sha256 del `.onnx`. Con las 399 fotos de prueba del notebook: exactitud 0.917; recall 0.93 antracnosis, 0.89 sano y 0.95 roña (`entrenamiento/metricas.json`). Cómo se convirtió y evaluó: [`entrenamiento/README.md`](entrenamiento/README.md).
 
-Para integrar el modelo, implementar una clase que cumpla el protocolo `Clasificador` de `app/vision.py` (`modelo_version` y `clasificar(imagen: bytes) -> ResultadoClasificacion`) y devolverla desde `obtener_clasificador()`.
+`ClasificadorOnnx` (`app/vision.py`) verifica el sha256, crea una sola sesión por proceso (los hilos del worker la comparten), gira la foto según su EXIF, la pasa a RGB y la preprocesa como dice el `.json`; las probabilidades van a 4 decimales y suman 1. Responde **503 `modelo_no_disponible`** si el archivo no está o su sha256 no coincide (queda el aviso `modelo_vision_no_disponible` en el log), y **400** si la imagen no se puede leer. No se generan resultados aleatorios ni falsos.
+
+**Quitar el fondo antes de clasificar** (`app/fondo.py` y `app/diagnostico.py`, [avance](../docs/avances/vision-quitar-fondo.md)). El modelo se entrenó con fotos de un solo fruto sobre fondo blanco; en fotos de campo acertaba 17 de 55. Antes de clasificar, como en `deteccion-aguacate/v2`:
+
+1. quita el fondo con **U²-Net (u2netp)** y lo vuelve blanco;
+2. recorta a los píxeles que no son blancos, con 5 % de margen;
+3. centra el recorte en un lienzo cuadrado blanco;
+4. clasifica como dice `vision-v1.json` (224×224 NEAREST, /255).
+
+`app/fondo.py` reproduce la parte de rembg 2.0.87 que hace falta (sesión de U²-Net, normalización y recorte con la máscara) sin instalar rembg, que arrastraría scipy, scikit-image, pymatting y numba y pide `numpy>=2.3`. Se comprobó que da **exactamente** las mismas máscaras e imágenes que rembg 2.0.87 en las 55 fotos de campo (`entrenamiento/comparar_rembg.py`).
+
+- **Resultado no concluyente, nunca 500:** sin aguacate (`sin_objeto`: el objeto ocupa menos del 0.5 % de la foto), si falla U²-Net (`fondo_fallo`) o si falta el modelo de fondo (`sin_modelo_fondo`), `POST /diagnostico/` responde 200 y el worker publica `diagnostico_generado` con `concluyente: false`, su `motivo` y sin clase.
+- **Sin umbral de confianza** (`IA_VISION_CONFIANZA_MINIMA=0`): con las fotos de campo la confianza no separa aciertos de errores (con 0.70, 50 % de aciertos arriba y 20 % abajo; con 0.90, 50 % arriba). La pantalla marca todo el diagnóstico como **experimental**.
+- **El modelo de U²-Net se descarga en el build** (`Dockerfile`: URL de rembg, sha256 comprobado; si no coincide, el build falla) a `/opt/u2net` (`U2NET_HOME`), fuera del volumen `/app` y legible por el usuario `agroia`. Nunca se descarga al ejecutar. Las pruebas no lo usan: simulan la máscara.
+- **Costo** (contenedor con 2 vCPU y 2 GiB, 55 fotos de campo): diagnóstico completo de 4.8 s de mediana (p95 6.0 s), memoria del worker de 182 MB con los dos modelos cargados y un pico de 757 MB; la imagen pesa 668 MB (antes 659 MB).
+- El worker deja la **imagen procesada** (JPEG de hasta 512 px) en Redis para que svc-contenido la guarde; `POST /diagnostico/` no la devuelve.
 
 ### `GET /solicitudes/<id>/`
 
@@ -94,6 +109,10 @@ El token sale del login de svc-usuarios (ver el [README raíz](../README.md#inic
 | `AGENTE_TIMEOUT` | Segundos máximos de espera por una respuesta del agente (`45`; el LLM a veces tarda de 20 a 30 s en cualquier pregunta, ver el [README raíz](../README.md#tiempo-de-respuesta-del-agente)) |
 | `IA_WORKER_HILOS` | Hilos del worker (`2`; ver arriba por qué) |
 | `IA_CLASIFICADOR_PRUEBA` | Clasificador de prueba para el diagnóstico (`False`); solo se acepta con `DEBUG=True` |
+| `IA_MODELO_VISION` | Modelo de visión (`modelos/vision-v1.onnx`, con su `.json` al lado); relativa, desde `svc-ia/`. Se carga una vez: tras cambiarlo, reiniciar svc-ia y svc-ia-worker |
+| `IA_FONDO_MODELO` | Modelo de U²-Net para quitar el fondo (`u2netp`). Debe estar en `U2NET_HOME`: otro modelo pide reconstruir la imagen con `--build-arg U2NET_MODELO=… U2NET_URL=… U2NET_SHA256=…` |
+| `U2NET_HOME` | Carpeta de los modelos de U²-Net (`/opt/u2net`, la pone el `Dockerfile`) |
+| `IA_VISION_CONFIANZA_MINIMA` | Confianza mínima para dar un diagnóstico (`0` = desactivado; ver arriba por qué) |
 | `EVENTOS_REDIS_URL` y demás `EVENTOS_*` | Eventos; ver [`docs/eventos.md`](../docs/eventos.md#infraestructura) |
 
 Las variables del LLM (`GROQ_API_KEY`, `LLM_PROVIDER`, `LLM_MODEL`) ya no son de svc-ia: van al contenedor `agente`.
@@ -115,7 +134,7 @@ docker compose exec svc-ia ruff check .
 docker compose exec svc-ia ruff format --check .
 ```
 
-El agente se simula con `httpx.MockTransport` (respuesta correcta, error, timeout y agente caído) y el clasificador con uno falso inyectado con `dependency_overrides`; las pruebas no llaman a Groq ni a otros contenedores. Las del worker (`tests/test_worker.py`) usan Redis simulado (fakeredis): respuesta correcta, errores que se reintentan y que no, reintentos agotados, idempotencia, vencimiento, que la pregunta y la respuesta no salgan en los logs, varios hilos y el diagnóstico sin modelo y con el clasificador de prueba. Siempre corren con `AUTH_ACTIVA=True` y un par de llaves generado al vuelo (`conftest.py`, `tests/tokens.py`).
+El agente se simula con `httpx.MockTransport` (respuesta correcta, error, timeout y agente caído) y el clasificador con uno falso inyectado con `dependency_overrides`. `tests/test_vision.py` prueba `ClasificadorOnnx` con una sesión de onnxruntime falsa (nunca carga el modelo real): salida en logits y en softmax, redondeo, preprocesamiento (forma, escala, NCHW, EXIF), imágenes ilegibles, sha256 distinto o archivo inexistente (`None`), y que las clases del `vision-v1.json` real sean las de `CLASES`; las pruebas no llaman a Groq ni a otros contenedores. Las del worker (`tests/test_worker.py`) usan Redis simulado (fakeredis): respuesta correcta, errores que se reintentan y que no, reintentos agotados, idempotencia, vencimiento, que la pregunta y la respuesta no salgan en los logs, varios hilos y el diagnóstico sin modelo, con el clasificador de prueba y con una imagen que no se puede leer. Siempre corren con `AUTH_ACTIVA=True` y un par de llaves generado al vuelo (`conftest.py`, `tests/tokens.py`).
 
 ### Entorno virtual local (opcional)
 
@@ -130,3 +149,8 @@ pytest
 ```
 
 Si PowerShell no deja ejecutar `Activate.ps1`, corre una vez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+## Licencias de terceros
+
+- **rembg** (Daniel Gatis, licencia MIT): `app/fondo.py` reproduce su sesión de U²-Net y su recorte (versión 2.0.87); la atribución está al inicio del archivo. https://github.com/danielgatis/rembg
+- **U²-Net** (Xuebin Qin et al., licencia Apache-2.0): el modelo `u2netp.onnx`, que el `Dockerfile` descarga de las publicaciones de rembg. https://github.com/xuebinqin/U-2-Net

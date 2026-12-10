@@ -6,12 +6,17 @@ from urllib.parse import urlencode
 
 from clientes import tienda
 from clientes.tienda import NoEncontrado, TiendaNoDisponible
+from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.cache import patch_vary_headers
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 
-from apps.catalogo.forms import FiltrosCatalogo
+from apps.catalogo import resenas
+from apps.catalogo.forms import FiltrosCatalogo, ResenaForm
+from apps.cuentas.decoradores import login_requerido
+from apps.cuentas.servicios import ErrorApi
 
 POR_PAGINA = 20  # el tamaño de página de svc-tienda
 RUTA_IMAGEN = re.compile(r"^productos/[\w\-./]+$")
@@ -91,9 +96,93 @@ def detalle(request: HttpRequest, slug: str) -> HttpResponse:
         categorias = cliente.categorias()
     except TiendaNoDisponible:
         categorias = []
+    relacionados = []
+    try:
+        resultados = cliente.productos({"categoria": producto["categoria"]})
+        for p in resultados.get("results", []):
+            if p["slug"] != slug and p.get("stock", 0) > 0:
+                relacionados.append(p)
+            if len(relacionados) == 3:
+                break
+    except Exception:
+        relacionados = []
+
     return render(
-        request, "catalogo/detalle.html", {"producto": producto, "categorias": categorias}
+        request,
+        "catalogo/detalle.html",
+        {
+            "producto": producto,
+            "categorias": categorias,
+            "productos_relacionados": relacionados,
+            **resenas.contexto(request, slug, _numero_de_pagina_de(request, "resenas")),
+        },
     )
+
+
+# --- Reseñas (BK-57) ----------------------------------------------------------------------
+
+
+def _numero_de_pagina_de(request: HttpRequest, nombre: str) -> int:
+    try:
+        return max(int(request.GET.get(nombre, 1)), 1)
+    except ValueError:
+        return 1
+
+
+def _seccion_de_resenas(request: HttpRequest, slug: str, **extra) -> HttpResponse:
+    """La sección de reseñas (HTMX la reemplaza entera); sin JavaScript, el detalle."""
+    if not request.htmx:
+        return redirect(f"{reverse('catalogo:detalle', args=[slug])}#resenas")
+    contexto = resenas.contexto(request, slug)
+    contexto.update(extra)
+    respuesta = render(request, "catalogo/parciales/_resenas.html", contexto)
+    patch_vary_headers(respuesta, ["HX-Request"])
+    return respuesta
+
+
+@require_GET
+def resenas_pagina(request: HttpRequest, slug: str) -> HttpResponse:
+    """Otra página de reseñas con HTMX («Anteriores» y «Siguientes»)."""
+    if not request.htmx:
+        pagina = _numero_de_pagina_de(request, "page")
+        destino = f"{reverse('catalogo:detalle', args=[slug])}?resenas={pagina}#resenas"
+        return redirect(destino)
+    contexto = resenas.contexto(request, slug, _numero_de_pagina_de(request, "page"))
+    respuesta = render(request, "catalogo/parciales/_resenas.html", contexto)
+    patch_vary_headers(respuesta, ["HX-Request"])
+    return respuesta
+
+
+@login_requerido
+@require_POST
+def resenar(request: HttpRequest, slug: str) -> HttpResponse:
+    """Publica la reseña del usuario. svc-tienda decide si puede (pedido entregado, una vez)."""
+    formulario = ResenaForm(request.POST)
+    extra: dict = {}
+    if not formulario.is_valid():
+        extra = {
+            "errores": {c: e[0] for c, e in formulario.errors.items()},
+            "valores": request.POST,
+        }
+    else:
+        try:
+            resenas.crear(request, slug, **formulario.cleaned_data)
+        except ErrorApi as error:
+            extra = {"errores": {}, "valores": request.POST}
+            if error.campos:
+                extra["errores"] = {c: " ".join(m) for c, m in error.campos.items()}
+            else:
+                extra["error_resena"] = error.detalle
+        else:
+            extra = {"aviso_resena": "¡Gracias! Publicamos tu reseña."}
+    if not request.htmx:
+        for mensaje in [extra.get("error_resena"), *(extra.get("errores") or {}).values()]:
+            if mensaje:
+                messages.error(request, mensaje)
+        if extra.get("aviso_resena"):
+            messages.success(request, extra["aviso_resena"])
+        return redirect(f"{reverse('catalogo:detalle', args=[slug])}#resenas")
+    return _seccion_de_resenas(request, slug, **extra)
 
 
 @require_GET

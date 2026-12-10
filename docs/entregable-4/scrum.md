@@ -1,6 +1,7 @@
 # Scrum de la Entrega 4
 
 > **Propuesta para revisar con el equipo.** Las historias, los criterios y las fechas salen de [`docs/bitacora.md`](../bitacora.md) y del historial de git (PR #13 a #18 y la rama `docs/entregable-4`). **Los puntos son una estimación propuesta**: el equipo los revisa en la planeación y, ya acordados, se pasan a Jira.
+> **Decisión del equipo (7 de diciembre de 2026):** Se mantiene un solo sprint de 63 puntos, con las fechas del 21 al 26 de noviembre de 2026.
 
 ## Fuentes
 
@@ -14,7 +15,7 @@
 | #15 | `feat/e4-ia-asincrona` | 10 | 76 | 5608 / 626 | 24/11 |
 | #16 | `feat/e4-widget-agroia` | 5 | 62 | 1812 / 96 | 24/11 |
 | #17 | `feat/diseno-front` | 3 | 107 | 1194 / 474 | 24/11 |
-| #18 | `feat/panel-admin` | 11 | 104 | 4323 / 299 | 26/11 |
+| — | `docs/entregable-4` | (fusionada en el PR #19) | — | — | 26/11 |
 | — | `docs/entregable-4` | (sin fusionar) | — | — | 26/11 |
 
 Las fechas de los commits no sirven como inicio del trabajo: cada integrante hace los commits a mano al terminar la rama, así que todos caen en los minutos antes de su PR. **El inicio y el cierre de cada historia salen de la bitácora.**
@@ -67,7 +68,7 @@ Con esta división, el Sprint 4 cierra con lo que pide el maestro (eventos e IA,
 | Historias comprometidas y terminadas | 7 de 7 | 3 de 3 y 4 de 4 |
 | Puntos terminados (velocidad) | 63 | 29 y 34 |
 | Días del sprint | 6 (21 al 26) | 4 (21 al 24) y 3 (24 al 26) |
-| PR fusionados | 6 (#13 a #18) y 1 por fusionar | 3 y 3, más 1 por fusionar |
+| PR fusionados | 6 (#13 a #18) y 1 (documentación) | 3 y 3, más 1 (documentación) |
 | Pruebas automatizadas al cierre | 1124 | 1124 |
 
 **Pruebas al cierre:** web 359, svc-usuarios 194, svc-tienda 185, svc-contenido 150, svc-ia 87, comun 137 e infra 12. Al cierre de la Entrega 3 eran 789. Detalle en [`resultados-pruebas.md`](resultados-pruebas.md).

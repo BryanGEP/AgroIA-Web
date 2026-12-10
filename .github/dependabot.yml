@@ -1,0 +1,53 @@
+# Dependabot (BK-43): abre PR de actualización hacia develop, nunca hacia main.
+# Las versiones están fijadas en cada requirements.txt; Dependabot propone subirlas y el CI
+# (pruebas y pip-audit) dice si es seguro. Un PR de Dependabot se revisa y fusiona como
+# cualquier otro. Los de seguridad llegan aunque el límite de PR abiertos esté lleno.
+version: 2
+
+updates:
+  - package-ecosystem: pip
+    directory: /web
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    labels: [dependencias]
+
+  - package-ecosystem: pip
+    directory: /svc-usuarios
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    labels: [dependencias]
+
+  - package-ecosystem: pip
+    directory: /svc-tienda
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    labels: [dependencias]
+
+  - package-ecosystem: pip
+    directory: /svc-contenido
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    labels: [dependencias]
+
+  - package-ecosystem: pip
+    directory: /svc-ia
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    labels: [dependencias]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    labels: [dependencias]

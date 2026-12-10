@@ -367,8 +367,31 @@ registrar_tipo(
             "confianza": "numero",
             "probabilidades": "objeto",
             "modelo_version": "texto",
+            # Quitar el fondo (svc-ia, app/fondo.py). Sin clase, confianza ni probabilidades
+            # cuando no es concluyente; la imagen procesada viaja aparte, como copia temporal en
+            # Redis (agroia:ia:imagen-procesada:<solicitud_id>), nunca en el evento.
+            "concluyente": "booleano",
+            "motivo": "texto",
+            "preprocesamiento": "texto",
+            "imagen_procesada": "booleano",
         },
-        valores={"clase": frozenset({"sano", "rona", "antracnosis"})},
+        opcionales=frozenset(
+            {
+                "clase",
+                "confianza",
+                "probabilidades",
+                "concluyente",
+                "motivo",
+                "preprocesamiento",
+                "imagen_procesada",
+            }
+        ),
+        valores={
+            "clase": frozenset({"sano", "rona", "antracnosis"}),
+            "motivo": frozenset(
+                {"sin_objeto", "fondo_fallo", "sin_modelo_fondo", "confianza_baja"}
+            ),
+        },
     )
 )
 registrar_tipo(

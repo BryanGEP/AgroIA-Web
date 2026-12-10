@@ -1,0 +1,61 @@
+{
+  "modelo_version": "aguacate-vgg16-v1",
+  "archivo": "vision-v1.onnx",
+  "sha256": "117fd4e4cfa45b0751d7674fc7c8e3a4bd6de3add6cbf97fa7f04688b7fe1396",
+  "fecha": "2026-12-04",
+  "carpeta": "datos/prueba",
+  "fotos": 399,
+  "aciertos": 366,
+  "exactitud": 0.9173,
+  "por_clase": {
+    "antracnosis": {
+      "precision": 0.8051,
+      "recall": 0.9314,
+      "f1": 0.8636,
+      "fotos": 102
+    },
+    "sano": {
+      "precision": 0.9515,
+      "recall": 0.887,
+      "f1": 0.9181,
+      "fotos": 177
+    },
+    "rona": {
+      "precision": 0.9828,
+      "recall": 0.95,
+      "f1": 0.9661,
+      "fotos": 120
+    }
+  },
+  "matriz_confusion": {
+    "clases": [
+      "antracnosis",
+      "sano",
+      "rona"
+    ],
+    "filas": "real",
+    "columnas": "predicha",
+    "valores": [
+      [
+        95,
+        6,
+        1
+      ],
+      [
+        19,
+        157,
+        1
+      ],
+      [
+        4,
+        2,
+        114
+      ]
+    ]
+  },
+  "criterio": {
+    "exactitud_minima": 0.85,
+    "recall_minimo_por_clase": 0.8,
+    "cumple": true
+  }
+}

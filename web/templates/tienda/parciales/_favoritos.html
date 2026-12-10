@@ -1,0 +1,15 @@
+{# Lista de favoritos: lo que devuelve la vista a HTMX y lo que incluye la página completa. #}
+{% if productos %}
+  <p class="mb-4 text-sm text-suave">
+    {{ total }} favorito{{ total|pluralize }}{% if total_paginas > 1 %}, página {{ pagina }} de {{ total_paginas }}{% endif %}
+  </p>
+  <ul class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+    {% for producto in productos %}
+      <li class="flex">{% include "componentes/tarjeta_producto.html" %}</li>
+    {% endfor %}
+  </ul>
+  {% include "componentes/paginador.html" with etiqueta="Páginas de tus favoritos" %}
+{% else %}
+  {% url 'catalogo:lista' as catalogo %}
+  {% include "componentes/estado_vacio.html" with titulo="Todavía no tienes favoritos" texto="Toca el corazón de un producto y lo guardamos aquí para que lo encuentres rápido en la próxima temporada." enlace=catalogo accion="Ir al catálogo" %}
+{% endif %}

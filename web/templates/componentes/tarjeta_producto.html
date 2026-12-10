@@ -4,7 +4,7 @@
    de su tinte. Parámetros: producto, categorias. {% endcomment %}
 {% with t=producto.categoria|tinte %}
 {% nombre_categoria producto.categoria categorias as nombre_cat %}
-<article class="group tinte-{{ t }} flex w-full flex-col overflow-hidden rounded-box border border-base-300 bg-tarjeta transition-colors hover:border-primary">
+<article class="group tinte-{{ t }} relative flex w-full flex-col overflow-hidden rounded-box border border-base-300 bg-tarjeta transition-colors hover:border-primary">
   <a href="{% url 'catalogo:detalle' producto.slug %}" class="flex flex-1 flex-col focus-visible:outline-offset-4">
     <div class="panel-tinte relative aspect-[4/3] overflow-hidden">
       {% if producto.imagen %}
@@ -24,6 +24,7 @@
     </div>
   </a>
   {# Fuera del enlace: un formulario no puede ir dentro de <a>. #}
+  <div class="absolute right-2 top-2 z-10">{% include "componentes/favorito.html" %}</div>
   <div class="flex items-center justify-between gap-2 px-3 pb-3 sm:flex-col sm:items-stretch sm:px-4 sm:pb-4">
     <span class="sm:self-start">{% include "componentes/disponibilidad.html" with stock=producto.stock %}</span>
     {% include "componentes/agregar_carrito.html" with compacto=True %}

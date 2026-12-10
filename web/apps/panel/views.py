@@ -1,5 +1,5 @@
-"""Panel de administración: resumen, pedidos, productos, categorías, usuarios, bitácora y
-estado de los eventos.
+"""Panel de administración: resumen, pedidos, productos, categorías, reseñas, usuarios,
+bitácora y estado de los eventos.
 
 Todas las vistas llevan @rol_requerido("administrador"): sin sesión van al login y un
 cliente que entre por URL vuelve al inicio con «No tienes permiso». Cada servicio vuelve a
@@ -8,15 +8,17 @@ revisar el rol con el token (401 sin token, 403 con otro rol).
 
 import json
 from datetime import date, timedelta
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.cuentas.decoradores import rol_requerido
-from apps.cuentas.servicios import ErrorApi
+from apps.cuentas.servicios import ErrorApi, con_sesion
 from apps.panel import servicios
 from apps.panel.bitacora import TIPOS
 from apps.panel.forms import Categoria, Producto
@@ -312,6 +314,40 @@ def pedido(request: HttpRequest, pedido_id: int) -> HttpResponse:
     return render(request, "panel/pedido.html", contexto)
 
 
+# Espera antes de cada nuevo intento: el primero sale al segundo del cambio (delay del
+# hx-trigger), y luego a los 3 y a los 6 segundos.
+DEMORAS_LINEA = {1: 2, 2: 3}
+
+
+def _entero(texto: str | None, minimo: int = 0) -> int:
+    try:
+        return max(int(texto or 0), minimo)
+    except ValueError:
+        return minimo
+
+
+@rol_requerido(ADMIN)
+@require_GET
+def linea_tiempo(request: HttpRequest, pedido_id: int) -> HttpResponse:
+    """Parcial de la línea de tiempo, para el polling después de cambiar el estado."""
+    if not request.htmx:
+        return redirect("panel:pedido", pedido_id=pedido_id)
+    esperando = _entero(request.GET.get("esperando"))
+    intento = _entero(request.GET.get("intento"), minimo=1)
+    contexto = {"pedido": {"id": pedido_id}, "esperando": esperando, "intento": intento}
+    try:
+        contexto["linea"] = servicios.linea_de_tiempo(request, pedido_id)
+    except ErrorApi as error:
+        contexto["error_linea"] = error.mensaje
+        return render(request, "panel/parciales/_linea.html", contexto)
+    llego = len(contexto["linea"]) > esperando
+    demora = DEMORAS_LINEA.get(intento)
+    contexto["seguir"] = not llego and demora is not None
+    contexto["demora"] = demora
+    contexto["sin_llegar"] = not llego and demora is None
+    return render(request, "panel/parciales/_linea.html", contexto)
+
+
 @rol_requerido(ADMIN)
 @require_POST
 def cambiar_estado(request: HttpRequest, pedido_id: int) -> HttpResponse:
@@ -330,11 +366,14 @@ def cambiar_estado(request: HttpRequest, pedido_id: int) -> HttpResponse:
         messages.error(request, mensaje)
         return redirect("panel:pedido", pedido_id=pedido_id)
     if request.htmx:
-        return render(
+        respuesta = render(
             request,
             "panel/parciales/_estado.html",
             {"pedido": datos, "estados": dict(ESTADOS), "aviso": "Estado actualizado."},
         )
+        # La línea de tiempo escucha este evento y se vuelve a pedir (panel/parciales/_linea).
+        respuesta["HX-Trigger"] = "estado-cambiado"
+        return respuesta
     messages.success(request, "Estado actualizado.")
     return redirect("panel:pedido", pedido_id=pedido_id)
 
@@ -449,3 +488,77 @@ def eventos(request: HttpRequest) -> HttpResponse:
         contexto["error"] = error.mensaje
     plantilla = "panel/parciales/_eventos.html" if request.htmx else "panel/eventos.html"
     return render(request, plantilla, contexto)
+
+
+@rol_requerido(ADMIN)
+@require_POST
+def evento_reprocesar(request: HttpRequest, evento_id: str) -> HttpResponse:
+    try:
+        con_sesion(
+            request, "contenido", "POST", "eventos/reprocesar/", json={"evento_id": evento_id}
+        )
+        messages.success(request, "Evento reprocesado correctamente.")
+    except Exception as e:
+        messages.error(request, f"Error al reprocesar: {e}")
+    return redirect("panel:eventos")
+
+
+@rol_requerido(ADMIN)
+@require_POST
+def evento_descartar(request: HttpRequest, evento_id: str) -> HttpResponse:
+    try:
+        con_sesion(
+            request, "contenido", "POST", "eventos/descartar/", json={"evento_id": evento_id}
+        )
+        messages.success(request, "Evento descartado correctamente.")
+    except Exception as e:
+        messages.error(request, f"Error al descartar: {e}")
+    return redirect("panel:eventos")
+
+
+# --- Reseñas (BK-57) ----------------------------------------------------------------------
+
+
+@rol_requerido(ADMIN)
+@require_GET
+def resenas(request: HttpRequest) -> HttpResponse:
+    filtros = {
+        "producto": request.GET.get("producto", "").strip(),
+        "visible": request.GET.get("visible", ""),
+        "page": _pagina(request),
+    }
+    if filtros["visible"] not in ("true", "false"):
+        filtros["visible"] = ""
+    try:
+        datos = servicios.resenas(request, filtros)
+    except ErrorApi as error:
+        if error.estado == 404 and filtros["page"] > 1:  # la página ya no existe: la primera
+            return redirect("panel:resenas")
+        return _no_disponible(request, error)
+    contexto = {"resenas": datos, "filtros": filtros}
+    return render(request, "panel/resenas.html", contexto)
+
+
+@rol_requerido(ADMIN)
+@require_POST
+def cambiar_visibilidad_resena(request: HttpRequest, resena_id: int) -> HttpResponse:
+    """Oculta o muestra una reseña y vuelve a la misma página de la lista, con sus filtros."""
+    visible = request.POST.get("visible") == "true"
+    try:
+        servicios.cambiar_visibilidad_de_resena(request, resena_id, visible)
+    except ErrorApi as error:
+        messages.error(request, error.mensaje)
+    else:
+        messages.success(
+            request,
+            "La reseña vuelve a verse en el producto." if visible else "Ocultamos la reseña.",
+        )
+    # Los filtros de la lista que estaba viendo (`visible_filtro`: `visible` es la acción).
+    volver = {
+        "producto": request.POST.get("producto", ""),
+        "visible": request.POST.get("visible_filtro", ""),
+        "page": request.POST.get("page", ""),
+    }
+    volver = {campo: valor for campo, valor in volver.items() if valor}
+    consulta = f"?{urlencode(volver)}" if volver else ""
+    return redirect(f"{reverse('panel:resenas')}{consulta}")

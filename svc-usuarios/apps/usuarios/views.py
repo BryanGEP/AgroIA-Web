@@ -131,6 +131,57 @@ class PerfilView(APIView):
         return Response(datos.data)
 
 
+class AceptarPrivacidadView(APIView):
+    """El usuario del token acepta la versión vigente del aviso de privacidad."""
+
+    permission_classes = [IsAuthenticated, EsDuenoOAdmin]
+
+    @extend_schema(
+        summary="Aceptar el aviso de privacidad vigente",
+        description=(
+            "Guarda en el usuario del token la versión vigente del aviso "
+            "(`VERSION_AVISO_PRIVACIDAD`) y la fecha de aceptación, y devuelve su perfil "
+            "actualizado. No lleva cuerpo: la versión la pone el servidor. Si ya tenía la "
+            "vigente responde 200 sin cambiar nada (conserva la fecha de la primera "
+            "aceptación). El login y `GET /usuarios/yo/` dicen si hace falta "
+            "(`debe_aceptar_privacidad`)."
+        ),
+        request=None,
+        responses={
+            200: OpenApiResponse(
+                response=PerfilSerializer,
+                description="Aviso aceptado; el perfil con la versión vigente.",
+                examples=[
+                    OpenApiExample(
+                        "Aviso aceptado",
+                        value={
+                            "id": "8d3f6c2a-1b4e-4f7a-9c5d-2e6f8a0b1c3d",
+                            "email": "maria.lopez@example.com",
+                            "nombre": "María",
+                            "apellidos": "López Ramírez",
+                            "telefono": "3531234567",
+                            "rol": "cliente",
+                            "email_verificado": True,
+                            "tiene_2fa": False,
+                            "acepto_privacidad_en": "2026-12-03T12:30:00-06:00",
+                            "version_privacidad": "2026-11",
+                            "version_privacidad_vigente": "2026-11",
+                            "debe_aceptar_privacidad": False,
+                            "date_joined": "2026-10-22T10:15:00-06:00",
+                        },
+                    )
+                ],
+            ),
+            **SIN_TOKEN,
+            **SIN_ROL,
+            404: OpenApiResponse(description="El usuario del token no existe."),
+        },
+    )
+    def post(self, request):
+        usuario = servicios.aceptar_privacidad(request, servicios.usuario_del_token(request))
+        return Response(PerfilSerializer(usuario).data)
+
+
 @extend_schema_view(
     list=extend_schema(
         summary="Mis direcciones",

@@ -89,6 +89,7 @@ RUTAS_NUEVAS = [
     "/administracion/bitacora/",
     "/administracion/eventos/",
     f"/administracion/usuarios/{OTRO}/",
+    "/administracion/pedidos/12/linea/",
 ]
 
 
@@ -269,8 +270,7 @@ def test_estado_de_los_eventos(client, servicios, con_sesion):
 
     assert "agroia:eventos:tienda" in html and "inactivo 2 min" in html
     assert "1795210684000-0" in html and "ConnectionError" in html
-    assert "agroia_comun.eventos reprocesar --id" in html and "descartar --id" in html
-    assert "solo el nombre de la excepción" in html
+    assert "Reprocesar" in html and "Descartar" in html
     assert (
         'hx-get="/administracion/eventos/"' in html
         and "hx-trigger" not in html.split("estado-eventos")[1]
@@ -438,6 +438,132 @@ def test_detalle_de_pedido_con_contenido_caido_muestra_el_resto(client, servicio
     html = respuesta.content.decode()
     assert respuesta.status_code == 200
     assert "No pudimos cargar esta parte." in html and 'value="enviado"' in html
+
+
+# --- Línea de tiempo que se actualiza sola (BK-66) ------------------------------------------
+
+EVENTO_ENVIADO = {
+    **EVENTO_ESTADO,
+    "id": "2",
+    "datos": {**EVENTO_ESTADO["datos"], "estado_anterior": "pagado", "estado_nuevo": "enviado"},
+    "fecha": "2026-11-26T11:00:00-06:00",
+    "evento_id": "e2",
+}
+HTMX = {"HTTP_HX_REQUEST": "true"}
+
+
+def bitacora_con(servicios, *eventos):
+    # La bitácora responde del más nuevo al más viejo.
+    servicios.responder(
+        "GET",
+        "svc-contenido",
+        "/api/v1/bitacora/",
+        httpx.Response(200, json=pagina(*reversed(eventos))),
+    )
+
+
+def test_cambiar_estado_avisa_a_la_linea_de_tiempo(client, servicios, con_sesion):
+    con_sesion(rol="administrador")
+    servicios.responder(
+        "PATCH",
+        "svc-tienda",
+        "/api/v1/pedidos/12/estado/",
+        httpx.Response(200, json={**PEDIDO, "estado": "enviado", "transiciones_permitidas": []}),
+    )
+
+    respuesta = client.post("/administracion/pedidos/12/estado/", {"estado": "enviado"}, **HTMX)
+
+    assert respuesta["HX-Trigger"] == "estado-cambiado"
+
+
+def test_el_detalle_escucha_el_cambio_de_estado(client, servicios, con_sesion):
+    con_sesion(rol="administrador")
+    servicios.responder(
+        "GET", "svc-tienda", "/api/v1/pedidos/12/", httpx.Response(200, json=PEDIDO)
+    )
+    servicios.responder(
+        "GET", "svc-usuarios", f"/api/v1/usuarios/{OTRO}/", httpx.Response(200, json=ANA)
+    )
+    bitacora_con(servicios, EVENTO_ESTADO)
+
+    html = client.get("/administracion/pedidos/12/").content.decode()
+
+    assert 'id="linea-tiempo"' in html
+    assert 'hx-get="/administracion/pedidos/12/linea/?esperando=1&amp;intento=1"' in html
+    assert 'hx-trigger="estado-cambiado from:body delay:1s"' in html
+    assert "load delay" not in html  # al cargar la página no hay polling
+
+
+def test_la_linea_sigue_pidiendo_mientras_no_llega_el_evento(client, servicios, con_sesion):
+    con_sesion(rol="administrador")
+    bitacora_con(servicios, EVENTO_ESTADO)
+
+    html = client.get("/administracion/pedidos/12/linea/?esperando=1&intento=1", **HTMX)
+    html = html.content.decode()
+
+    assert "<html" not in html  # solo el parcial
+    assert "Esperando el cambio en la bitácora" in html
+    assert 'hx-get="/administracion/pedidos/12/linea/?esperando=1&amp;intento=2"' in html
+    assert "load delay:2s" in html
+
+
+def test_la_linea_se_detiene_cuando_llega_el_evento(client, servicios, con_sesion):
+    con_sesion(rol="administrador")
+    bitacora_con(servicios, EVENTO_ESTADO, EVENTO_ENVIADO)
+
+    html = client.get("/administracion/pedidos/12/linea/?esperando=1&intento=2", **HTMX)
+    html = html.content.decode()
+
+    assert "Pedido #12: pagado → enviado" in html
+    assert html.index("pendiente → pagado") < html.index("pagado → enviado")
+    assert "load delay" not in html and "Esperando" not in html
+    # Lista para el siguiente cambio, contando el evento nuevo.
+    assert "?esperando=2&amp;intento=1" in html
+
+
+def test_la_linea_deja_de_pedir_al_tercer_intento(client, servicios, con_sesion):
+    con_sesion(rol="administrador")
+    bitacora_con(servicios, EVENTO_ESTADO)
+
+    html = client.get("/administracion/pedidos/12/linea/?esperando=1&intento=3", **HTMX)
+    html = html.content.decode()
+
+    assert "load delay" not in html
+    assert "El cambio todavía no llega a la bitácora." in html
+    assert 'href="/administracion/pedidos/12/"' in html
+
+
+def test_la_linea_con_contenido_caido_muestra_el_error_y_no_sigue(client, servicios, con_sesion):
+    con_sesion(rol="administrador")
+    servicios.caidos.add("svc-contenido")
+
+    respuesta = client.get("/administracion/pedidos/12/linea/?esperando=1&intento=1", **HTMX)
+
+    html = respuesta.content.decode()
+    assert respuesta.status_code == 200
+    assert "No pudimos cargar esta parte." in html and "load delay" not in html
+
+
+def test_la_linea_sin_htmx_lleva_al_detalle(client, servicios, con_sesion):
+    con_sesion(rol="administrador")
+
+    respuesta = client.get("/administracion/pedidos/12/linea/?intento=1")
+
+    assert respuesta.status_code == 302
+    assert respuesta["Location"] == "/administracion/pedidos/12/"
+    assert servicios.peticiones == []
+
+
+def test_la_linea_ignora_parametros_que_no_son_numeros(client, servicios, con_sesion):
+    con_sesion(rol="administrador")
+    bitacora_con(servicios, EVENTO_ESTADO)
+
+    respuesta = client.get("/administracion/pedidos/12/linea/?esperando=x&intento=-4", **HTMX)
+
+    html = respuesta.content.decode()
+    assert respuesta.status_code == 200
+    # esperando=0 e intento=1: el evento que ya había cuenta como recién llegado.
+    assert "Pedido #12: pendiente → pagado" in html and "load delay" not in html
 
 
 # --- Productos ------------------------------------------------------------------------------

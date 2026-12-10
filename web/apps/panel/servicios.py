@@ -65,9 +65,22 @@ def desactivar_producto(request: HttpRequest, slug: str) -> None:
     con_sesion(request, "tienda", "DELETE", f"productos/{slug}/")
 
 
+# svc-tienda pagina las categorías de 20 en 20. El panel las necesita todas (listado y
+# selector del producto); el tope evita un ciclo si el servicio siempre trae `next`.
+MAX_PAGINAS_CATEGORIAS = 25
+
+
 def categorias(request: HttpRequest) -> list[dict]:
-    datos = con_sesion(request, "tienda", "GET", "categorias/")
-    return datos.get("results", []) if isinstance(datos, dict) else datos
+    """Todas las categorías (activas e inactivas): recorre las páginas de svc-tienda."""
+    lista = []
+    for pagina in range(1, MAX_PAGINAS_CATEGORIAS + 1):
+        datos = con_sesion(request, "tienda", "GET", "categorias/", params={"page": pagina})
+        if not isinstance(datos, dict):
+            return datos
+        lista += datos.get("results", [])
+        if not datos.get("next"):
+            break
+    return lista
 
 
 def categoria(request: HttpRequest, slug: str) -> dict:
@@ -169,3 +182,18 @@ def linea_de_tiempo(request: HttpRequest, pedido_id: int) -> list[dict]:
 
 def estado_eventos(request: HttpRequest) -> dict:
     return con_sesion(request, "contenido", "GET", "eventos/estado/")
+
+
+# --- Reseñas (BK-57) ------------------------------------------------------------------------
+
+
+def resenas(request: HttpRequest, filtros: dict) -> dict:
+    """Todas las reseñas, también las ocultas (GET /resenas/ de svc-tienda)."""
+    return con_sesion(request, "tienda", "GET", "resenas/", params=_limpios(filtros))
+
+
+def cambiar_visibilidad_de_resena(request: HttpRequest, resena_id: int, visible: bool) -> dict:
+    """Oculta (`False`) o vuelve a mostrar (`True`) una reseña; no se borra."""
+    return con_sesion(
+        request, "tienda", "PATCH", f"resenas/{resena_id}/", json={"visible": visible}
+    )

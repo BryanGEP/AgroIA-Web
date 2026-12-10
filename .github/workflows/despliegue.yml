@@ -1,0 +1,56 @@
+# Despliegue continuo a Google Cloud Run (Entrega 5, CI/CD).
+# Al hacer push a main: construye las imágenes de los cinco servicios (etapa produccion),
+# las sube a Artifact Registry y actualiza cada servicio de Cloud Run con la imagen nueva.
+# La configuración de cada servicio (variables y secretos) ya vive en Cloud Run; aquí solo
+# cambia la imagen. Sin llaves: GitHub se autentica con Workload Identity Federation y solo
+# este repositorio puede usar la cuenta de servicio agroia-deploy (ver docs/despliegue.md).
+name: Despliegue
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: despliegue
+  cancel-in-progress: false
+
+env:
+  PROYECTO: agroia-web-tecnm
+  REGION: us-central1
+  REGISTRO: us-central1-docker.pkg.dev/agroia-web-tecnm/agroia
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        servicio: [web, svc-usuarios, svc-tienda, svc-contenido, svc-ia]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/479655467518/locations/global/workloadIdentityPools/github/providers/agroia-web
+          service_account: agroia-deploy@agroia-web-tecnm.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Construir y subir la imagen
+        run: |
+          gcloud auth configure-docker ${REGION}-docker.pkg.dev --quiet
+          IMAGEN=${REGISTRO}/${{ matrix.servicio }}
+          docker build -f ${{ matrix.servicio }}/Dockerfile -t $IMAGEN:${GITHUB_SHA::7} -t $IMAGEN:latest .
+          docker push --all-tags $IMAGEN
+
+      - name: Actualizar Cloud Run
+        run: |
+          gcloud run services update ${{ matrix.servicio }} \
+            --project=$PROYECTO --region=$REGION \
+            --image=${REGISTRO}/${{ matrix.servicio }}:${GITHUB_SHA::7} --quiet

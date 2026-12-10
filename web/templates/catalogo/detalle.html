@@ -30,7 +30,10 @@
     <div class="flex flex-col gap-5">
       <div class="flex flex-col gap-2">
         <p class="tinte-{{ t }}"><a href="{% url 'catalogo:lista' %}?categoria={{ producto.categoria }}" class="etiqueta-tinte font-medium link link-hover">{{ nombre_cat }}</a></p>
-        <h1 class="break-words text-[2rem] leading-tight md:text-[2.6rem]">{{ producto.nombre }}</h1>
+        <div class="flex items-start justify-between gap-3">
+          <h1 class="break-words text-[2rem] leading-tight md:text-[2.6rem]">{{ producto.nombre }}</h1>
+          <div class="shrink-0">{% include "componentes/favorito.html" %}</div>
+        </div>
       </div>
 
       <div class="flex flex-col gap-4 rounded-box border border-base-300 bg-tarjeta p-5">
@@ -73,6 +76,24 @@
       {% endwith %}
     </div>
   </article>
+
+  {% include "catalogo/parciales/_resenas.html" %}
 </div>
+
+{% if productos_relacionados %}
+<section aria-labelledby="relacionados" class="mt-16 mb-24 max-w-6xl mx-auto px-4">
+  <h2 id="relacionados" class="mb-6 text-2xl">Productos relacionados</h2>
+  <div class="grid grid-cols-3 gap-4">
+    {% for p in productos_relacionados %}
+      <div class="flex h-full w-full">
+        {% include "componentes/tarjeta_producto.html" with producto=p %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="h-16 w-full"></div>
+
 {% endwith %}
 {% endblock %}

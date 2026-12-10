@@ -142,13 +142,30 @@ def detalle(request: HttpRequest, diagnostico_id: str) -> HttpResponse:
 @login_requerido
 @require_GET
 def imagen(request: HttpRequest, diagnostico_id: str) -> HttpResponse:
+    return _imagen(request, diagnostico_id, procesada=False)
+
+
+@login_requerido
+@require_GET
+def imagen_procesada(request: HttpRequest, diagnostico_id: str) -> HttpResponse:
+    """La imagen que analizó el modelo: sin fondo, recortada y centrada en blanco."""
+    return _imagen(request, diagnostico_id, procesada=True)
+
+
+def _imagen(request: HttpRequest, diagnostico_id: str, procesada: bool) -> HttpResponse:
     try:
-        contenido, tipo = servicios.imagen(request, diagnostico_id)
+        contenido, tipo = servicios.imagen(request, diagnostico_id, procesada)
     except ErrorApi as error:
         raise Http404 from error
+    tipo = tipo.split(";")[0].strip().lower()
+    if not tipo.startswith("image/"):
+        # Con Cloud Storage el archivo puede llegar como application/octet-stream: se acepta
+        # solo si sus primeros bytes son de una imagen, y se sirve con ese tipo.
+        tipo = servicios.tipo_por_firma(contenido) or ""
     if not tipo.startswith("image/"):
         raise Http404
     respuesta = HttpResponse(contenido, content_type=tipo)
+    respuesta["X-Content-Type-Options"] = "nosniff"
     # Dato personal: nunca en cachés compartidas.
     respuesta["Cache-Control"] = "private, max-age=3600"
     return respuesta

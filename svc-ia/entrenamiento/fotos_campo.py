@@ -1,0 +1,371 @@
+"""Fotos de aguacate de Wikimedia Commons, con licencia libre, para evaluar el modelo de visión
+con fotos que no son del dataset de entrenamiento.
+
+El modelo analiza frutos (`tipo_foto` en svc-ia/modelos/vision-v1.json): solo se buscan frutos.
+
+- Busca en las categorías y con búsquedas de texto de Commons (API: action=query).
+- Lee licencia y autor de cada archivo (imageinfo + extmetadata). Solo dominio público, CC0,
+  CC BY y CC BY-SA.
+- Una foto entra a una clase solo si su título, descripción o categorías lo dicen:
+  `rona` (scab, Sphaceloma/Elsinoë perseae), `antracnosis` (anthracnose, Colletotrichum) y
+  `sano` (fruto de aguacate sin ninguna mención de enfermedad, plaga, daño ni podredumbre).
+  Las que mencionan un daño sin decir cuál, o dos enfermedades, son dudosas: no se descargan
+  y se listan para revisarlas a mano (datos/campo/dudosas.csv).
+- Nunca imágenes generadas por IA: se descarta todo lo que lo mencione.
+- Descarga una miniatura de 1024 px (el modelo la reduce a 224x224) a datos/campo/<clase>/ y
+  escribe fotos_campo.csv (va en git) con el origen, autor y licencia de cada foto.
+
+Uso (desde svc-ia/entrenamiento, con el venv activo):  python fotos_campo.py
+"""
+
+import argparse
+import csv
+import datetime
+import hashlib
+import html
+import json
+import re
+import ssl
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+import certifi
+
+from comun import DIR_CAMPO, RUTA_FOTOS_CAMPO, RUTA_METADATOS, usar_utf8
+
+API = "https://commons.wikimedia.org/w/api.php"
+# Wikimedia pide un User-Agent que identifique al cliente y cómo contactar al proyecto.
+USER_AGENT = (
+    "AgroIA-Web/0.1 (proyecto académico TecNM Jiquilpan; "
+    "https://github.com/BryanGEP/AgroIA-Web) python-urllib"
+)
+PAUSA = 1.0  # segundos entre peticiones: Commons pide no hacerlas en paralelo
+ANCHO = 1024
+MAX_SANO = 40  # fotos de fruto sano hay cientos; basta una muestra comparable a las otras clases
+MAX_POR_AUTOR = 5  # para que una sola serie de fotos no llene la muestra de sano
+# La muestra de sano sale en el orden del sha256 del título: al azar pero siempre la misma, y
+# excluir una foto solo deja entrar a la siguiente (no cambia el resto de la muestra).
+# Certificados de certifi: el almacén de Windows puede tener una raíz vencida (verificación activa).
+TLS = ssl.create_default_context(cafile=certifi.where())
+TIPOS = {"image/jpeg": ".jpg", "image/png": ".png"}
+
+CATEGORIAS = {
+    "rona": ["Category:Avocado scabs"],
+    "sano": ["Category:Avocado", "Category:Avocado production"],
+    "antracnosis": [],  # Commons no tiene una categoría de antracnosis del aguacate
+}
+BUSQUEDAS = [
+    "avocado scab",
+    "Sphaceloma perseae",
+    "Elsinoe perseae",
+    "roña aguacate",
+    "avocado anthracnose",
+    "Colletotrichum avocado",
+    "Colletotrichum Persea",
+    "antracnosis aguacate",
+    "Persea americana fruit",
+    "avocado fruit tree",
+]
+
+
+def _palabras(*palabras: str) -> re.Pattern:
+    return re.compile(r"\b(" + "|".join(palabras) + r")\b", re.IGNORECASE)
+
+
+AGUACATE = _palabras("avocados?", "aguacates?", "persea", "paltas?")
+RONA = _palabras("scabs?", "sphaceloma", "elsino[eë]", "roña")
+ANTRACNOSIS = _palabras("anthracnose", "antracnosis", "colletotrichum", "glomerella")
+DANIO = _palabras(
+    "rots?", "rotten", "rotting", "stains?", "spots?", "spotted", "diseases?", "diseased",
+    "damaged?", "pests?", "fung(us|i|al)", "molds?", "moulds?", "imperfect", "bruised?",
+    "blemish(es)?", "lesions?", "overripe", "insects?", "thrips", "sunburn", "unfit", "waste",
+    "podrid[oa]s?", "manchas?", "enfermedad(es)?", "plagas?", "dañad[oa]s?", "hongos?",
+    "deteriorad[oa]s?", "estragad[oa]s?", "podres?", "doen[çc]as?", "ra[ií]ces", "germinad[oa]s?",
+)  # fmt: skip
+# En las categorías: ilustraciones, plántulas, comida, blanco y negro, árboles enteros...
+CATEGORIA_NO_FRUTO = _palabras(
+    "illustrations?", "botanical", "seedlings?", "herbarium", "cross sections?", "as food",
+    "black and white", "monochrome", "diagrams?", "drawings?", "paintings?", "leaves",
+    "flowers", "trees", "dishes", "festivals?", "fête du citron",
+)  # fmt: skip
+NO_FRUTO = _palabras(
+    "leaf", "leaves", "hojas?", "flowers?", "blossoms?", "flor(es)?", "seedlings?", "seeds?",
+    "pits?", "herbarium", "illustrations?", "drawings?", "botanical", "svg", "maps?", "logo",
+    "emoji", "icons?", "cross[- ]sections?", "cut", "halves", "half", "sliced", "slices?",
+    "peeled", "peeling", "guacamole", "toast", "salad", "sandwich", "sushi", "oil", "smoothie",
+    "pdf", "diagram", "chart", "cartoon", "art", "habit",
+)  # fmt: skip
+# Composiciones con otras frutas (p. ej. «Fruit scab - Avocado - Eggplant»): no son un fruto.
+OTRA_FRUTA = _palabras(
+    "eggplant", "nectarines?", "mangos?", "mangoes", "olives?", "cherr(y|ies)", "apples?",
+    "citrus", "oranges?", "bananas?", "guavas?", "pistachios?", "tomato(es)?", "peach(es)?",
+    "lemons?", "limes?",
+)  # fmt: skip
+IA = re.compile(
+    r"ai[- ]generated|generated by ai|generad[oa] (con|por) (ia|inteligencia)|midjourney|"
+    r"dall[-·]?e|stable diffusion|text-to-image|neural network generated",
+    re.IGNORECASE,
+)
+LICENCIA = re.compile(r"^(cc0|public domain|pd\b.*|cc[- ]by(-sa)?( \d(\.\d)?)?.*)$", re.IGNORECASE)
+LICENCIA_PROHIBIDA = re.compile(r"\b(nc|nd)\b|non[- ]?commercial|no[- ]?deriv", re.IGNORECASE)
+
+
+# Revisadas a ojo (hoja de contactos): pasaron las reglas de texto pero no son un fruto de
+# aguacate entero y sano. Se excluyen siempre, con su motivo.
+EXCLUIDAS_A_MANO: dict[str, str] = {
+    "File:Avacado plant growth 1.JPG": "planta en maceta, sin fruto",
+    "File:Avocado and Guava.jpg": "fruto cortado y junto a una guayaba",
+    "File:Avocado2.jpg": "fruto cortado en rebanadas",
+    "File:Avokádo (české balení) 01.jpg": "junto a otros alimentos empacados",
+    "File:Avotest.jpg": "fruto cortado en rebanadas",
+    "File:Persea americana Mill. (AM AK301873-3).jpg": "follaje, no se ve el fruto",
+    "File:Pistachios meet Avocados (26746999968).jpg": "junto a pistaches",
+    "File:Plaza Del Mercado en Mayagüez, Puerto Rico.jpg": "mercado con otras verduras",
+    "File:Quả bơ giống nội ở Đông Hà.jpg": "junto a un cítrico",
+    "File:Six month old avocado plants.jpg": "plantas jóvenes, sin fruto",
+    "File:Starr-220326-1849-Persea americana-Little Cado fruiting habit with rainbow beyond-"
+    "Hawea Pl Olinda-Maui (52433974273).jpg": "paisaje, el fruto casi no se ve",
+    # La i sin punto de «fields» es del título real en Commons.
+    "File:Young Avocado fıelds.jpg": "paisaje de huerta joven, sin fruto",  # noqa: RUF001
+    "File:Aguac-fruit-1.jpg": "diagrama con etiquetas y daño en el pedúnculo",
+    "File:Alpukat mentega Persea americana var. guatemalensis.jpg": "fruto cortado a la mitad",
+    "File:Avacado plant growth 2.JPG": "planta en maceta, sin fruto",
+    "File:Avacado plant growth 3.JPG": "planta en maceta, sin fruto",
+    "File:Avacado plant growth 5.JPG": "planta en maceta, sin fruto",
+    "File:Avocado sales on the street in Ixtaczoquitlán, Veracruz.jpg": (
+        "puesto callejero, el fruto casi no se ve"
+    ),
+    "File:Avocadotreechanged.JPG": "planta en maceta, sin fruto",
+    "File:Control de qualitat dels alvocats.jpg": "línea de empaque, el fruto casi no se ve",
+    "File:Enzymatic Browning of Avocados.png": (
+        "imagen casi negra (oscurecimiento del fruto cortado)"
+    ),
+    "File:Lulekani.jpg": "puesto con otras frutas",
+    "File:Persea americana (Avocado) tree in RDA, Bogra 05.jpg": "follaje, no se ve el fruto",
+    "File:Starr 060928-0513 Persea americana-2.jpg": "árbol visto de lejos",
+    "File:Ugandan avocado served on food 6.jpg": "aguacate servido en un platillo",
+    "File:Brasília - Abacateiro entre os ministérios (2).jpg": "árbol visto de lejos",
+    "File:Persea americana Mill. (AM AK301873-4).jpg": "follaje, no se ve el fruto",
+    "File:Persea americana 20zz.jpg": "hojas, no se ve el fruto",
+    "File:Persea americana - Cuba.jpg": "follaje, el fruto casi no se ve",
+    "File:MercedTour18.JPG": "no se distingue si son aguacates o berenjenas",
+    "File:Ugandan avocado served on food.jpg": "aguacate servido en un platillo",
+    "File:Starr-220119-0336-Persea americana-Little Cado variety fruiting habit-"
+    "Hawea Pl Olinda-Maui (52433622354).jpg": "árbol visto de lejos",
+}
+
+
+def texto_plano(valor: str) -> str:
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", valor or "")).split())
+
+
+def licencia_aceptada(nombre: str) -> bool:
+    nombre = nombre.strip()
+    return bool(LICENCIA.match(nombre)) and not LICENCIA_PROHIBIDA.search(nombre)
+
+
+def clasificar(titulo: str, descripcion: str, categorias: str) -> tuple[str, str]:
+    """(decision, motivo). decision: rona, antracnosis, sano, dudosa o descartada."""
+    texto = f"{titulo} {descripcion} {categorias}"
+    if IA.search(texto):
+        return "descartada", "generada por IA"
+    if not AGUACATE.search(texto):
+        return "descartada", "no menciona aguacate"
+    if re.match(r"File:\d+ x ", titulo) or OTRA_FRUTA.search(texto):
+        return "descartada", "composición o junto a otra fruta"
+    if NO_FRUTO.search(f"{titulo} {descripcion}") or CATEGORIA_NO_FRUTO.search(categorias):
+        return "descartada", "no es una foto de un fruto entero"
+    rona, antracnosis = bool(RONA.search(texto)), bool(ANTRACNOSIS.search(texto))
+    if rona and antracnosis:
+        return "dudosa", "menciona roña y antracnosis"
+    if rona:
+        return "rona", "dice roña (scab / Sphaceloma / Elsinoë)"
+    if antracnosis:
+        return "antracnosis", "dice antracnosis (anthracnose / Colletotrichum)"
+    if DANIO.search(texto):
+        return "dudosa", f"menciona un daño sin decir cuál: «{DANIO.search(texto).group(0)}»"
+    return "sano", "fruto de aguacate sin mención de enfermedad ni daño"
+
+
+class Commons:
+    def __init__(self):
+        self.ultima = 0.0
+
+    def _abrir(self, url: str) -> bytes:
+        for intento in range(5):
+            espera = self.ultima + PAUSA - time.monotonic()
+            if espera > 0:
+                time.sleep(espera)
+            self.ultima = time.monotonic()
+            peticion = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            try:
+                with urllib.request.urlopen(peticion, timeout=30, context=TLS) as respuesta:
+                    return respuesta.read()
+            except urllib.error.HTTPError as error:
+                if error.code not in (429, 500, 502, 503, 504) or intento == 4:
+                    raise
+                time.sleep(int(error.headers.get("Retry-After") or 5 * (intento + 1)))
+        raise RuntimeError("sin respuesta")
+
+    def consultar(self, **parametros) -> dict:
+        parametros = {"action": "query", "format": "json", "maxlag": "5", **parametros}
+        datos = json.loads(self._abrir(f"{API}?{urllib.parse.urlencode(parametros)}"))
+        if datos.get("error", {}).get("code") == "maxlag":
+            time.sleep(5)
+            return self.consultar(**parametros)
+        if "error" in datos:
+            raise RuntimeError(datos["error"])
+        return datos
+
+    def paginar(self, **parametros):
+        continuar = {}
+        while True:
+            datos = self.consultar(**parametros, **continuar)
+            yield datos.get("query", {})
+            if "continue" not in datos:
+                return
+            continuar = datos["continue"]
+
+    def archivos_de_categoria(self, categoria: str) -> list[str]:
+        titulos = []
+        for q in self.paginar(list="categorymembers", cmtitle=categoria, cmtype="file",
+                              cmlimit="500"):  # fmt: skip
+            titulos += [m["title"] for m in q.get("categorymembers", [])]
+        return titulos
+
+    def buscar(self, texto: str) -> list[str]:
+        q = self.consultar(list="search", srnamespace="6", srsearch=f"{texto} filetype:bitmap",
+                           srlimit="100")  # fmt: skip
+        return [r["title"] for r in q["query"]["search"]]
+
+    def informacion(self, titulos: list[str]) -> dict[str, dict]:
+        """imageinfo (url, miniatura, tipo y extmetadata) de hasta 50 archivos por petición."""
+        info = {}
+        for i in range(0, len(titulos), 50):
+            q = self.consultar(prop="imageinfo", titles="|".join(titulos[i : i + 50]),
+                               iiprop="url|mime|extmetadata", iiurlwidth=str(ANCHO),
+                               iiextmetadatafilter="LicenseShortName|LicenseUrl|Artist|"
+                               "ImageDescription|Categories|ObjectName")["query"]  # fmt: skip
+            for pagina in q.get("pages", {}).values():
+                if pagina.get("imageinfo"):
+                    info[pagina["title"]] = pagina["imageinfo"][0]
+        return info
+
+    def descargar(self, url: str, destino: Path) -> None:
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_bytes(self._abrir(url))
+
+
+def nombre_de_archivo(titulo: str, extension: str) -> str:
+    base = Path(titulo.removeprefix("File:")).stem
+    return re.sub(r"[^\w.\- ]", "_", base).strip()[:120] + extension
+
+
+def meta(info: dict, llave: str) -> str:
+    return texto_plano(info.get("extmetadata", {}).get(llave, {}).get("value", ""))
+
+
+def main():
+    usar_utf8()
+    argparse.ArgumentParser(description=__doc__.split("\n")[0]).parse_args()
+    tipo = json.loads(RUTA_METADATOS.read_text(encoding="utf-8"))["tipo_foto"]
+    if tipo != "frutos":
+        raise SystemExit(f"El modelo analiza «{tipo}»; este script solo busca frutos.")
+    fecha = datetime.date.today().isoformat()
+    commons = Commons()
+
+    titulos: dict[str, None] = {}  # orden de llegada, sin repetir
+    for categorias in CATEGORIAS.values():
+        for categoria in categorias:
+            print(f"Categoría {categoria}...")
+            titulos.update(dict.fromkeys(commons.archivos_de_categoria(categoria)))
+    for texto in BUSQUEDAS:
+        print(f"Búsqueda «{texto}»...")
+        titulos.update(dict.fromkeys(commons.buscar(texto)))
+    print(f"{len(titulos)} archivos distintos. Leyendo licencias y descripciones...")
+    info = commons.informacion(sorted(titulos))
+
+    aceptadas, dudosas, descartes = [], [], {}
+    for titulo in sorted(info):
+        datos = info[titulo]
+        if datos.get("mime") not in TIPOS:
+            continue  # PDF, SVG, video...
+        licencia = meta(datos, "LicenseShortName")
+        decision, motivo = clasificar(
+            titulo, meta(datos, "ImageDescription") + " " + meta(datos, "ObjectName"),
+            meta(datos, "Categories"),
+        )  # fmt: skip
+        if titulo in EXCLUIDAS_A_MANO:
+            decision, motivo = "descartada", f"revisada a mano: {EXCLUIDAS_A_MANO[titulo]}"
+        if decision == "descartada":
+            descartes[motivo] = descartes.get(motivo, 0) + 1
+            continue
+        fila = {"titulo": titulo, "url_pagina": datos["descriptionurl"], "motivo": motivo,
+                "licencia": licencia}  # fmt: skip
+        if decision == "dudosa":
+            dudosas.append(fila)
+            continue
+        if not licencia_aceptada(licencia):
+            descartes[f"licencia no aceptada ({licencia or 'sin licencia'})"] = (
+                descartes.get(f"licencia no aceptada ({licencia or 'sin licencia'})", 0) + 1
+            )
+            continue
+        aceptadas.append((decision, titulo, datos, licencia))
+
+    sanas = [a for a in aceptadas if a[0] == "sano"]
+    sanas.sort(key=lambda a: hashlib.sha256(a[1].encode()).hexdigest())
+    muestra, por_autor = [], {}
+    for sana in sanas:
+        autor = meta(sana[2], "Artist")
+        if len(muestra) < MAX_SANO and por_autor.get(autor, 0) < MAX_POR_AUTOR:
+            muestra.append(sana)
+            por_autor[autor] = por_autor.get(autor, 0) + 1
+    aceptadas = [a for a in aceptadas if a[0] != "sano"] + muestra
+
+    filas = []
+    for clase, titulo, datos, licencia in aceptadas:
+        url = datos.get("thumburl") or datos["url"]
+        archivo = nombre_de_archivo(titulo, TIPOS[datos["mime"]])
+        destino = DIR_CAMPO / clase / archivo
+        if not destino.exists():
+            print(f"  descargando [{clase}] {archivo}")
+            commons.descargar(url, destino)
+        filas.append({
+            "archivo": archivo,
+            "clase": clase,
+            "url_pagina": datos["descriptionurl"],
+            "autor": meta(datos, "Artist") or "desconocido",
+            "licencia": licencia,
+            "url_licencia": meta(datos, "LicenseUrl"),
+            "fecha_consulta": fecha,
+        })  # fmt: skip
+
+    filas.sort(key=lambda f: (f["clase"], f["archivo"]))
+    # Lo que quedó de una corrida anterior y ya no está en la selección se borra.
+    elegidas = {(f["clase"], f["archivo"]) for f in filas}
+    for vieja in DIR_CAMPO.glob("*/*"):
+        if vieja.is_file() and (vieja.parent.name, vieja.name) not in elegidas:
+            vieja.unlink()
+    with open(RUTA_FOTOS_CAMPO, "w", encoding="utf-8", newline="") as f:
+        escritor = csv.DictWriter(f, fieldnames=list(filas[0]) if filas else ["archivo"])
+        escritor.writeheader()
+        escritor.writerows(filas)
+    DIR_CAMPO.mkdir(parents=True, exist_ok=True)
+    with open(DIR_CAMPO / "dudosas.csv", "w", encoding="utf-8", newline="") as f:
+        escritor = csv.DictWriter(f, fieldnames=["titulo", "url_pagina", "motivo", "licencia"])
+        escritor.writeheader()
+        escritor.writerows(dudosas)
+
+    conteo = {c: sum(f["clase"] == c for f in filas) for c in ("sano", "rona", "antracnosis")}
+    print(f"\nAceptadas: {conteo} (sano: muestra de {len(muestra)} de {len(sanas)})")
+    print("Descartadas:", dict(sorted(descartes.items(), key=lambda x: -x[1])))
+    print(f"Dudosas ({len(dudosas)}), en datos/campo/dudosas.csv:")
+    for d in dudosas:
+        print(f"  {d['titulo']} | {d['motivo']} | {d['url_pagina']}")
+
+
+if __name__ == "__main__":
+    main()

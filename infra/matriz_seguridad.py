@@ -433,6 +433,15 @@ class Matriz:
             "cliente": (403, "sin_permiso"),
             "admin": 200,
         }
+        # Cualquier cuenta acepta el aviso vigente para sí misma. Es idempotente: las cuentas
+        # demo ya tienen la vigente (cargar_usuarios_demo), así que no cambia nada.
+        todas = {"sin_verificar": 200, "cliente": 200, "admin": 200}
+        self.fila(
+            "Aceptar el aviso de privacidad",
+            "POST",
+            "/api/usuarios/auth/aceptar-privacidad/",
+            todas,
+        )
         self.fila("Listar usuarios (administrador)", "GET", "/api/usuarios/usuarios/", solo_admin)
         self.fila(
             "Ver un usuario (administrador)",
@@ -542,6 +551,19 @@ class Matriz:
             },
             mostrar="/api/contenido/diagnosticos/<ajeno>/imagen/",
             ruta_de=de_otro(self.e.diagnosticos, foto),
+        )
+        # La imagen procesada (sin fondo) sigue las reglas de la foto. Los diagnósticos de la
+        # matriz se guardan a mano, sin imagen procesada: también el dueño y el administrador
+        # reciben 404. El 200 con imagen lo comprueban las pruebas de svc-contenido y el paso 11
+        # de infra/prueba_eventos.py.
+        procesada = "/api/contenido/diagnosticos/{}/imagen-procesada/"
+        self.fila(
+            "Imagen procesada de un diagnóstico ajeno",
+            "GET",
+            procesada,
+            dict.fromkeys(cuentas, (404, "no_encontrado")),
+            mostrar="/api/contenido/diagnosticos/<ajeno>/imagen-procesada/",
+            ruta_de=de_otro(self.e.diagnosticos, procesada),
         )
 
         # IA asíncrona (Entrega 4): la pregunta se acepta con 202 y se consulta su estado.

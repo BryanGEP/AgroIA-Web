@@ -20,7 +20,7 @@ Reglas que se cumplen en `servicios.py`:
 
 - Crear un pedido corre en `transaction.atomic()` con `select_for_update()` sobre los productos (ordenados por id): valida stock y que el producto siga activo, descuenta, copia nombre, precio y dirección, calcula subtotal, envío y total, y vacía el carrito. Si algo falla, no cambia nada.
 - Envío: `COSTO_ENVIO`; gratis si el subtotal es **mayor** que `ENVIO_GRATIS_DESDE`.
-- Eventos (después del commit, ver [`docs/eventos.md`](../docs/eventos.md)): `pedido_creado` (`pedido_id`, `usuario_id`, `total`, `productos`, `unidades`, `metodo_pago`; sin dirección ni nombres) y un `pedido_estado_cambiado` por cada transición, también el pago (`estado_anterior`, `estado_nuevo`, `total`, `cambiado_por`). Todas las transiciones pasan por `_cambiar_estado_bloqueado`, el único lugar que publica. Validar y descontar stock sigue siendo síncrono.
+- Eventos (guardados en el outbox con la operación y publicados al confirmar; si Redis está caído los publica `svc-tienda-eventos` cuando vuelva, ver [`docs/eventos.md`](../docs/eventos.md), «Outbox»): `pedido_creado` (`pedido_id`, `usuario_id`, `total`, `productos`, `unidades`, `metodo_pago`; sin dirección ni nombres) y un `pedido_estado_cambiado` por cada transición, también el pago (`estado_anterior`, `estado_nuevo`, `total`, `cambiado_por`). Todas las transiciones pasan por `_cambiar_estado_bloqueado`, el único lugar que publica. Validar y descontar stock sigue siendo síncrono.
 - Estados: `pendiente → pagado → enviado → entregado`, y `cancelado` desde `pendiente` o `pagado`. Al cancelar se devuelve el stock.
 - El carrito no aparta stock: se valida al agregar y se descuenta al crear el pedido.
 - Categorías y productos se borran de forma lógica (`activa` / `activo` en `False`).
@@ -39,6 +39,14 @@ Todas las rutas van bajo `/api/v1/`. "Rol válido" = token con `rol` `cliente` o
 | GET, DELETE | `/carrito/` | | ✓ | ✓ | ✓ | 401 | 403 (sin rol) |
 | POST | `/carrito/items/` | | ✓ | ✓ | ✓ | 401 | 403 (sin rol) |
 | PATCH, DELETE | `/carrito/items/<id>/` | | ✓ (propio) | ✓ (propio) | ✓ (propio) | 401 | 403 (sin rol) |
+| GET, POST | `/favoritos/` | | ✓ (propios) | ✓ (propios) | ✓ (propios) | 401 | 403 (sin rol) |
+| GET | `/favoritos/slugs/` | | ✓ (propios) | ✓ (propios) | ✓ (propios) | 401 | 403 (sin rol) |
+| DELETE | `/favoritos/<slug>/` | | ✓ (propio) | ✓ (propio) | ✓ (propio) | 401 | 403 (sin rol) |
+| GET | `/productos/<slug>/resenas/` | ✓ (visibles) | ✓ | ✓ | ✓ | — | — |
+| POST | `/productos/<slug>/resenas/` | | ✓ (si recibió el producto) | ✓ (si lo recibió) | ✓ (si lo recibió) | 401 | 403 (sin rol) |
+| GET | `/productos/<slug>/resenas/mia/` | | ✓ | ✓ | ✓ | 401 | 403 (sin rol) |
+| GET | `/resenas/` | | 403 | 403 | ✓ (también ocultas) | 401 | 403 |
+| PATCH | `/resenas/<id>/` | | 403 | 403 | ✓ | 401 | 403 |
 | POST | `/pedidos/` | | ✓ | 403 | 403 | 401 | 403 |
 | POST | `/pedidos/<id>/pagar/` | | ✓ (propio) | ✓ (propio) | 403 | 401 | 403 |
 | GET | `/pedidos/`, `/pedidos/<id>/` | | ✓ (propios) | ✓ (propios) | ✓ (todos, filtro `estado`) | 401 | 403 (sin rol) |

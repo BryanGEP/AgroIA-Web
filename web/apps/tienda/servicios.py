@@ -1,11 +1,16 @@
 """Carrito, checkout y pedidos del cliente: llama a svc-tienda (y a svc-usuarios para la
 dirección) con el token de la sesión.
 
+Los favoritos (solo sus slugs, para pintar los corazones) también viven en la sesión
+(`favoritos`): se piden la primera vez que una página los necesita y se actualizan con cada
+cambio.
+
 El contador del carrito del menú vive en la sesión (`carrito_cantidad`): se recalcula al
 iniciar sesión, al abrir /carrito/ y con cada cambio, para no consultar svc-tienda en cada
 página.
 """
 
+from clientes.api import SesionExpirada
 from clientes.tienda import reescribir_imagen
 from django.http import HttpRequest
 
@@ -97,8 +102,11 @@ def crear_pedido(request: HttpRequest, direccion_id: int, metodo_pago: str) -> d
     return pedido
 
 
-def pedidos(request: HttpRequest, pagina: int = 1) -> dict:
-    return con_sesion(request, "tienda", "GET", "pedidos/", params={"page": pagina})
+def pedidos(request: HttpRequest, pagina: int = 1, estado: str | None = None) -> dict:
+    params = {"page": pagina}
+    if estado:
+        params["estado"] = estado
+    return con_sesion(request, "tienda", "GET", "pedidos/", params=params)
 
 
 def pedido(request: HttpRequest, pedido_id: int) -> dict:
@@ -107,3 +115,51 @@ def pedido(request: HttpRequest, pedido_id: int) -> dict:
 
 def pagar(request: HttpRequest, pedido_id: int) -> dict:
     return con_sesion(request, "tienda", "POST", f"pedidos/{pedido_id}/pagar/")
+
+
+# --- Favoritos (BK-58) ------------------------------------------------------------------------
+
+
+def favoritos(request: HttpRequest, pagina: int = 1) -> dict:
+    datos = con_sesion(request, "tienda", "GET", "favoritos/", params={"page": pagina})
+    datos["results"] = [reescribir_imagen(producto) for producto in datos.get("results", [])]
+    return datos
+
+
+def slugs_favoritos(request: HttpRequest) -> list[str]:
+    return con_sesion(request, "tienda", "GET", "favoritos/slugs/").get("slugs", [])
+
+
+def favoritos_en_sesion(request: HttpRequest) -> set[str]:
+    """Los slugs favoritos del usuario. La primera vez los pide a svc-tienda; si no responde,
+    la página se muestra sin corazones marcados y se vuelve a intentar en la siguiente."""
+    guardados = request.session.get("favoritos")
+    if guardados is None:
+        try:
+            guardados = slugs_favoritos(request)
+        except (ErrorApi, SesionExpirada):
+            return set()
+        request.session["favoritos"] = guardados
+    return set(guardados)
+
+
+def _marcar_favorito(request: HttpRequest, slug: str, marcado: bool) -> None:
+    slugs = favoritos_en_sesion(request) - {slug}
+    if marcado:
+        slugs.add(slug)
+    request.session["favoritos"] = sorted(slugs)
+
+
+def agregar_favorito(request: HttpRequest, slug: str) -> None:
+    con_sesion(request, "tienda", "POST", "favoritos/", json={"producto": slug})
+    _marcar_favorito(request, slug, True)
+
+
+def quitar_favorito(request: HttpRequest, slug: str) -> None:
+    """Si ya no estaba (404), el resultado es el mismo que el pedido: no es un error."""
+    try:
+        con_sesion(request, "tienda", "DELETE", f"favoritos/{slug}/")
+    except ErrorApi as error:
+        if error.estado != 404:
+            raise
+    _marcar_favorito(request, slug, False)

@@ -1,11 +1,17 @@
 """Carrito, checkout y mis pedidos. Con HTMX devuelven fragmentos (y el contador del menú
 fuera de banda); sin JavaScript, la página completa o una redirección."""
 
+import math
+from urllib.parse import urlencode
+
+from clientes import tienda
+from clientes.tienda import TiendaNoDisponible
 from django import forms
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.cache import patch_vary_headers
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -17,6 +23,16 @@ from apps.tienda import servicios
 from apps.tienda.servicios import METODOS_DE_PAGO
 
 ERRORES_DE_PRODUCTO = {"stock_insuficiente", "producto_no_disponible"}
+PEDIDOS_POR_PAGINA = 20  # el tamaño de página de svc-tienda
+FAVORITOS_POR_PAGINA = 20
+# Los estados de Pedido.Estado en svc-tienda: (valor, chip, título del estado vacío).
+ESTADOS_PEDIDO = [
+    ("pendiente", "Pendientes de pago", "No tienes pedidos pendientes de pago"),
+    ("pagado", "Pagados", "No tienes pedidos pagados"),
+    ("enviado", "Enviados", "No tienes pedidos enviados"),
+    ("entregado", "Entregados", "No tienes pedidos entregados"),
+    ("cancelado", "Cancelados", "No tienes pedidos cancelados"),
+]
 
 
 class Cantidad(forms.Form):
@@ -66,6 +82,84 @@ def agregar(request: HttpRequest, slug: str) -> HttpResponse:
     if request.htmx:
         return render(request, "tienda/parciales/_agregado.html", contexto)
     return redirect(_volver(request, reverse("tienda:carrito")))
+
+
+# --- Favoritos ----------------------------------------------------------------------------
+
+
+def _boton_favorito(request: HttpRequest, slug: str, marcado: bool, error: str | None):
+    """Con HTMX, el botón ya actualizado; sin JavaScript, vuelve a la página de donde vino."""
+    if request.htmx:
+        nombre = (request.POST.get("nombre") or slug)[:150]
+        contexto = {
+            "slug": slug,
+            "nombre": nombre,
+            "marcado": marcado,
+            "error": error,
+            "siguiente": request.POST.get("next", ""),
+        }
+        return render(request, "tienda/parciales/_favorito.html", contexto)
+    if error:
+        messages.error(request, error)
+    else:
+        messages.success(
+            request,
+            "Lo guardamos en tus favoritos." if marcado else "Lo quitamos de tus favoritos.",
+        )
+    return redirect(_volver(request, reverse("tienda:favoritos")))
+
+
+@login_requerido
+@require_POST
+def agregar_favorito(request: HttpRequest, slug: str) -> HttpResponse:
+    try:
+        servicios.agregar_favorito(request, slug)
+    except ErrorApi as error:
+        return _boton_favorito(request, slug, False, error.mensaje)
+    return _boton_favorito(request, slug, True, None)
+
+
+@login_requerido
+@require_POST
+def quitar_favorito(request: HttpRequest, slug: str) -> HttpResponse:
+    try:
+        servicios.quitar_favorito(request, slug)
+    except ErrorApi as error:
+        return _boton_favorito(request, slug, True, error.mensaje)
+    return _boton_favorito(request, slug, False, None)
+
+
+@login_requerido
+@require_GET
+def favoritos(request: HttpRequest) -> HttpResponse:
+    try:
+        pagina = max(int(request.GET.get("page", 1)), 1)
+    except ValueError:
+        pagina = 1
+    try:
+        datos = servicios.favoritos(request, pagina)
+    except ErrorApi as error:
+        if error.estado == 404:  # la página ya no existe: la primera
+            return redirect("tienda:favoritos")
+        return render(request, "tienda/no_disponible.html", {"texto": error.mensaje}, status=503)
+    try:
+        categorias = tienda.obtener_cliente().categorias()
+    except TiendaNoDisponible:
+        categorias = []
+    total_paginas = max(math.ceil(datos.get("count", 0) / FAVORITOS_POR_PAGINA), 1)
+    contexto = {
+        "productos": datos.get("results", []),
+        "total": datos.get("count", 0),
+        "categorias": categorias,
+        "pagina": pagina,
+        "total_paginas": total_paginas,
+        "paginas": range(1, total_paginas + 1),
+    }
+    parcial = bool(request.htmx) and not request.htmx.history_restore_request
+    plantilla = "tienda/parciales/_favoritos.html" if parcial else "tienda/favoritos.html"
+    respuesta = render(request, plantilla, contexto)
+    patch_vary_headers(respuesta, ["HX-Request"])
+    return respuesta
 
 
 # --- Carrito ------------------------------------------------------------------------------
@@ -206,13 +300,35 @@ def mis_pedidos(request: HttpRequest) -> HttpResponse:
         pagina = max(int(request.GET.get("page", 1)), 1)
     except ValueError:
         pagina = 1
+    # Solo un estado conocido llega a svc-tienda; cualquier otro se ignora (todos).
+    titulos = {valor: vacio for valor, _, vacio in ESTADOS_PEDIDO}
+    estado = request.GET.get("estado", "")
+    if estado not in titulos:
+        estado = ""
     try:
-        datos = servicios.pedidos(request, pagina)
+        datos = servicios.pedidos(request, pagina, estado or None)
     except ErrorApi as error:
-        if error.estado == 404:
-            return redirect("tienda:mis_pedidos")
+        if error.estado == 404:  # la página ya no existe: la primera, con el mismo filtro
+            destino = reverse("tienda:mis_pedidos")
+            return redirect(f"{destino}?{urlencode({'estado': estado})}" if estado else destino)
         return render(request, "tienda/no_disponible.html", {"texto": error.mensaje}, status=503)
-    return render(request, "tienda/mis_pedidos.html", {"pedidos": datos, "pagina": pagina})
+    total_paginas = max(math.ceil(datos.get("count", 0) / PEDIDOS_POR_PAGINA), 1)
+    contexto = {
+        "pedidos": datos,
+        "pagina": pagina,
+        "total_paginas": total_paginas,
+        "paginas": range(1, total_paginas + 1),
+        "estado": estado,
+        "estados": ESTADOS_PEDIDO,
+        "titulo_vacio": titulos.get(estado, ""),
+    }
+    # Con HTMX solo la lista (y los chips fuera de banda), salvo cuando HTMX reconstruye el
+    # historial y pide la página completa.
+    parcial = bool(request.htmx) and not request.htmx.history_restore_request
+    plantilla = "tienda/parciales/_pedidos.html" if parcial else "tienda/mis_pedidos.html"
+    respuesta = render(request, plantilla, {**contexto, "parcial": parcial})
+    patch_vary_headers(respuesta, ["HX-Request"])
+    return respuesta
 
 
 @login_requerido

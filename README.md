@@ -12,12 +12,12 @@ Proyecto académico (Ingeniería en Sistemas Computacionales — TecNM Jiquilpan
 | `svc-usuarios/` | Identidad: registro, login con JWT, renovación, verificación de correo, recuperación de contraseña, roles, perfil y direcciones. | PostgreSQL `usuarios_db` | 8001 | [README](svc-usuarios/README.md) |
 | `svc-tienda/` | Categorías, productos, stock, carrito y pedidos (pago simulado). | PostgreSQL `tienda_db` | 8002 | [README](svc-tienda/README.md) |
 | `svc-contenido/` | Conversaciones con el agente, historial de diagnósticos y bitácora. | MongoDB `contenido` | 8003 | [README](svc-contenido/README.md) |
-| `svc-ia/` | Adaptador en FastAPI: traduce las preguntas al contenedor `agente` y clasifica imágenes (sano, roña o antracnosis; el modelo llega en una entrega posterior). | ninguna | 8004 | [README](svc-ia/README.md) |
+| `svc-ia/` | Adaptador en FastAPI: traduce las preguntas al contenedor `agente` y clasifica imágenes (sano, roña o antracnosis) con el modelo de visión `aguacate-vgg16-v1` en ONNX. | ninguna | 8004 | [README](svc-ia/README.md) |
 | `comun/` | Paquete `agroia_comun`: autenticación JWT, permisos y formato de errores para los servicios Django, y la librería de eventos con Redis Streams (sin Django; también la usa svc-ia). | — | — | [README](comun/README.md) |
 | `infra/` | `postgres/init.sql` (bases y usuarios), `generar_llaves.py` (llaves JWT), `emitir_token.py` (tokens solo para pruebas), `matriz_seguridad.py` ([matriz de accesos](#matriz-de-accesos)) y `prueba_eventos.py` ([prueba de los eventos](#eventos-entre-servicios)). | — | — | — |
 | `docs/` | Definición técnica, requerimientos y entregables. | — | — | ver [Documentación](#documentación) |
 
-Además corren tres contenedores de infraestructura, `postgres` (16), `mongo` (7) y `redis` (7), el contenedor **`agente`**, que es el agente conversacional del repo [BryanGEP/AgroIA](https://github.com/BryanGEP/AgroIA) construido directamente desde GitHub (carpeta `svc-agente`, rama `main`), **`agente-db`**, su base de conocimiento (PostgreSQL con pgvector), y tres procesos de eventos con la misma imagen que su servicio y otro comando: **`svc-contenido-eventos`** (bitácora y resultados de la IA), **`svc-usuarios-eventos`** (correos) y **`svc-ia-worker`** (atiende las preguntas y los diagnósticos y llama al agente). En total, trece contenedores. El agente solo está en la red interna y se publica en `127.0.0.1:8005` para pruebas; `agente-db` no se publica.
+Además corren tres contenedores de infraestructura, `postgres` (16), `mongo` (7) y `redis` (7), el contenedor **`agente`**, que es el agente conversacional del repo [BryanGEP/AgroIA](https://github.com/BryanGEP/AgroIA) construido directamente desde GitHub (carpeta `svc-agente`, rama `main`), **`agente-db`**, su base de conocimiento (PostgreSQL con pgvector), y cuatro procesos de eventos con la misma imagen que su servicio y otro comando: **`svc-contenido-eventos`** (bitácora y resultados de la IA), **`svc-usuarios-eventos`** (correos y outbox de usuarios), **`svc-tienda-eventos`** (outbox de pedidos) y **`svc-ia-worker`** (atiende las preguntas y los diagnósticos y llama al agente). En total, catorce contenedores. El agente solo está en la red interna y se publica en `127.0.0.1:8005` para pruebas; `agente-db` no se publica.
 
 ## Requisitos
 
@@ -33,6 +33,14 @@ Desde la raíz del repo, en PowerShell:
 # 1. Variables de entorno: copia el ejemplo y cambia las contraseñas (también
 #    AGENTE_DB_PASSWORD) y la DJANGO_SECRET_KEY. Pon tu propia GROQ_API_KEY (ver "Llave de Groq").
 Copy-Item .env.example .env
+> **Nota sobre los correos (SMTP):** Por defecto, el proyecto está configurado para enviar correos reales (verificación, recuperación, etc.). Para que funcione en tu entorno local, necesitas una cuenta de Gmail y generar una **"Contraseña de aplicación"** (Ve a la Configuración de tu cuenta de Google > Seguridad > Verificación en 2 pasos > Contraseñas de aplicaciones). Luego, pon tus datos en el `.env`:
+> 
+> ```env
+> EMAIL_HOST_USER=tu_correo@gmail.com
+> EMAIL_HOST_PASSWORD=tu_contraseña_de_16_letras
+> ```
+> 
+> Si prefieres ver los correos en la terminal durante el desarrollo (sin enviarlos de verdad), cambia `EMAIL_BACKEND` a `django.core.mail.backends.console.EmailBackend`.
 
 # 2. Llaves JWT (se crean en infra/llaves/, que nunca se sube al repo).
 #    Con el venv de la raíz activo (ver más abajo):
@@ -52,6 +60,20 @@ docker compose exec svc-usuarios python manage.py cargar_usuarios_demo
 ```
 
 **¿Ya tenías el proyecto y bajas la rama de la Entrega 3?** El id de los usuarios pasó a UUID: reinicia los datos de prueba una vez con los pasos del [README de svc-usuarios](svc-usuarios/README.md#al-bajar-la-rama-de-la-entrega-3-feate3-identidad-reiniciar-los-datos-de-prueba) (vaciar `usuarios_db` y las colecciones de MongoDB y reconstruir). No uses `docker compose down -v`: borraría también el catálogo, la base de conocimiento del agente y el modelo descargado.
+
+### Desarrollo y producción
+
+El mismo `docker-compose.yml` sirve para las dos formas de arrancar (BK-05):
+
+| Modo | Comando | Qué corre |
+|---|---|---|
+| Desarrollo | `docker compose up --build` | Lee también `docker-compose.override.yml`: `runserver` y `uvicorn --reload`, con el código montado (los cambios se ven sin reconstruir). |
+| Producción | `docker compose -f docker-compose.yml up --build -d` | Ignora el override: gunicorn (Django) y uvicorn sin `--reload` (svc-ia), con el código dentro de la imagen. |
+
+- gunicorn usa workers `gthread`: `GUNICORN_WORKERS` (2 por defecto) y `GUNICORN_HILOS` (4). El `--timeout 60` queda por encima de `IA_TIMEOUT` (50 s).
+- `svc-ia` corre con un solo proceso a propósito: guarda en memoria el registro de solicitudes y el clasificador ONNX.
+- `web` sirve sus archivos estáticos con WhiteNoise (`collectstatic` corre al arrancar); en desarrollo los sirve `runserver`.
+- Para comprobar el modo: `docker compose ps` muestra el comando de cada contenedor (sin `runserver` ni `--reload` en producción).
 
 ### Base de conocimiento del agente
 
@@ -160,7 +182,7 @@ Desde la Entrega 4 los servicios se avisan por **eventos con Redis Streams** (ba
 - **Bitácora:** los eventos de cuenta (registro, verificación, cambio de rol y de contraseña, cierre de sesiones) y de pedidos (creado y cada cambio de estado, también el pago) llegan a la bitácora de svc-contenido por el contenedor `svc-contenido-eventos`.
 - **Correos:** se envían en segundo plano por `svc-usuarios-eventos`, que genera el token de cada enlace al enviar.
 - **Límite de preguntas por usuario:** preguntar, reintentar y solicitar un diagnóstico comparten `IA_SOLICITUDES_POR_MINUTO` (10) e `IA_SOLICITUDES_POR_HORA` (30) por usuario; al pasarse, 429 `demasiados_intentos` y la pantalla dice «Hiciste muchas preguntas seguidas». Los GET del polling no cuentan. El límite de tokens del LLM es de toda la aplicación: así un solo usuario no lo agota.
-- **IA asíncrona:** el chat y el diagnóstico piden la respuesta a svc-contenido (202), `svc-ia-worker` la genera y `svc-contenido-eventos` la guarda; la pantalla consulta el estado con HTMX. Para probar el diagnóstico sin modelo hay un clasificador de prueba (`IA_CLASIFICADOR_PRUEBA=1`, solo con `DJANGO_DEBUG=True`), cuyos resultados se marcan «Resultado de prueba: no es un diagnóstico real».
+- **IA asíncrona:** el chat y el diagnóstico piden la respuesta a svc-contenido (202), `svc-ia-worker` la genera y `svc-contenido-eventos` la guarda; la pantalla consulta el estado con HTMX. El diagnóstico usa el modelo de visión `aguacate-vgg16-v1` (VGG16 en ONNX, servido con onnxruntime; ver [`svc-ia/entrenamiento/README.md`](svc-ia/entrenamiento/README.md)). Para probar el flujo sin él hay un clasificador de prueba (`IA_CLASIFICADOR_PRUEBA=1`, solo con `DJANGO_DEBUG=True`), cuyos resultados se marcan «Resultado de prueba: no es un diagnóstico real».
 
 Cada petición lleva un `X-Correlacion-Id` que el gateway reenvía a los servicios; la bitácora se puede filtrar por correlación y por usuario (`GET /api/contenido/bitacora/?correlacion_id=…`). El catálogo completo, el sobre común, los reintentos, el stream de fallidos y el diagrama están en [`docs/eventos.md`](docs/eventos.md).
 
@@ -193,7 +215,7 @@ docker compose logs -f svc-contenido-eventos svc-usuarios-eventos svc-ia-worker
 8. una pregunta a AgroIA por eventos con el agente real, con su correlación en web, svc-contenido, svc-ia-worker y svc-contenido-eventos;
 9. con el agente detenido, los 2 reintentos y la fallida, y «Reintentar» cuando vuelve;
 10. 5 preguntas a la vez, con sus tiempos;
-11. el diagnóstico sin modelo y con el clasificador de prueba.
+11. el diagnóstico con el modelo de visión (`listo`, con su `modelo_version`) y con el clasificador de prueba.
 
 Imprime cada comprobación con `[ok]` o `[FALLA]` y sirve como evidencia del entregable. Tarda unos 5 minutos porque espera los reintentos reales, y los pasos 8 a 10 gastan tokens de Groq. Necesita `docker` en el PATH y las cuentas demo. Al empezar corre `reiniciar_limites` y al terminar borra lo que creó con `limpiar_datos_prueba`.
 
@@ -251,6 +273,8 @@ docker compose logs -f <servicio>               # ver logs de un servicio
 
 El código está montado como volumen: los cambios se ven sin reconstruir la imagen. Solo hay que usar `--build` cuando cambian los `requirements*.txt` o un `Dockerfile`.
 
+**Los contenedores propios no corren como root.** Los cinco `Dockerfile` crean el usuario `agroia` (UID 1000) y arrancan con él; `docker compose exec web whoami` responde `agroia`. Las imágenes de terceros (`postgres`, `mongo`, `redis`, `agente-db` y `agente`) se quedan como las publica su fabricante. En Linux, si tu usuario no es el 1000, reconstruye con `docker compose build --build-arg UID_USUARIO=$(id -u)` para que los archivos creados en las carpetas montadas (`media/`, el CSS de Tailwind) sean tuyos. Si el servicio no puede leer una llave, revisa que `infra/llaves/*.pem` las pueda leer ese usuario.
+
 **En Windows, después de cambiar de rama o hacer `pull`, reinicia los servicios.** Con Docker Desktop en Windows, los volúmenes montados no siempre le avisan al contenedor que un archivo cambió, y el autorreload de Django (y el de uvicorn en svc-ia) puede quedarse con una versión anterior del código. Pasa sobre todo cuando muchos archivos cambian de golpe. **El síntoma típico: una ruta nueva responde 404** aunque esté en el código (por ejemplo, `POST /api/v1/conversaciones/<id>/preguntar/` con la página «Page not found» de Django). Se arregla reiniciando los servicios propios y los procesos de eventos:
 
 ```powershell
@@ -295,18 +319,19 @@ Si PowerShell no deja ejecutar `Activate.ps1`, corre una vez `Set-ExecutionPolic
 - [Avances](docs/avances/): un documento por fase con lo construido, decisiones, verificación y commits.
 - [Bitácora diaria](docs/bitacora.md): qué hizo cada integrante por sesión; evidencia de los dailies para Jira.
 - [CLAUDE.md](CLAUDE.md): reglas que siempre se respetan (resumen para Claude Code y para el equipo).
-- [Documento del Entregable 1](docs/Entregable1_AgroIAWeb.docx)
+- [Documento del Entregable 1](docs/entregable-1.md): visión, arquitectura inicial, backlog y estándares de trabajo ([original en Word](docs/Entregable1_AgroIAWeb.docx)).
 - [Documento del Entregable 2](docs/entregable-2.md)
 - [Documento del Entregable 3](docs/entregable-3.md) y su [matriz de accesos](docs/entregable-3/matriz-accesos.md)
 - [Documento del Entregable 4](docs/entregable-4.md): eventos con Redis Streams e IA asíncrona, con su evidencia, resultados y Scrum.
 - [Contrato de identidad](docs/contrato-identidad.md): qué emite svc-usuarios y cómo valida el token cada servicio.
 - [Créditos de imágenes](docs/creditos-imagenes.md): fuente, autor y licencia de cada foto del sitio.
 - [Eventos entre servicios](docs/eventos.md): qué es asíncrono, catálogo de eventos, sobre común, reintentos, fallidos y diagrama del flujo.
+- [Despliegue en Google Cloud](docs/despliegue.md): arquitectura en Cloud Run y la máquina virtual, CI/CD, datos iniciales, costos, HTTPS y la prueba en la nube.
 
 ## Entregas
 
 - **Entrega 1:** fundamentos y planeación del proyecto (equipo y roles Scrum, definición del proyecto, arquitectura, configuración de Jira y estándares de trabajo).
-  - [Documento del Entregable 1](docs/Entregable1_AgroIAWeb.docx)
+  - [Documento del Entregable 1](docs/entregable-1.md) ([original en Word](docs/Entregable1_AgroIAWeb.docx))
 - **Entrega 2:** microservicios con Django/DRF y FastAPI, PostgreSQL y MongoDB, integración con el agente de IA, pruebas, Swagger, Postman y Docker Compose.
   - [Documento del Entregable 2](docs/entregable-2.md)
 - **Entrega 3:** seguridad: autenticación JWT con rotación y blacklist, propagación de identidad a los microservicios, API Gateway, control de acceso por roles, buenas prácticas (CORS, CSP, límites de intentos, log de seguridad) y las pantallas protegidas.
@@ -322,6 +347,17 @@ Si PowerShell no deja ejecutar `Activate.ps1`, corre una vez `Set-ExecutionPolic
 El equipo trabaja con ramas por tarea que se integran en `develop` mediante Pull Requests; `main` está protegida y solo contiene versiones estables.
 
 Antes de hacer cualquier cambio, lee la [guía de contribución](CONTRIBUTING.md). Al abrir un Pull Request se carga automáticamente la [plantilla de PR](.github/pull_request_template.md).
+
+## Licencia
+
+Este proyecto está bajo la licencia MIT. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+
+### Créditos de terceros
+- **Fuentes Barlow:** bajo SIL Open Font License (OFL).
+- **HTMX y Alpine.js:** incluidos en `web/static/vendor/`.
+- **Fotos:** los créditos están en [docs/creditos-imagenes.md](docs/creditos-imagenes.md).
+- **Agente conversacional:** código en el repositorio [BryanGEP/AgroIA](https://github.com/BryanGEP/AgroIA).
+- **Quitar el fondo del diagnóstico:** `svc-ia/app/fondo.py` reproduce parte de [rembg](https://github.com/danielgatis/rembg) 2.0.87 (Daniel Gatis, licencia MIT) y usa el modelo [U²-Net](https://github.com/xuebinqin/U-2-Net) `u2netp` (Xuebin Qin et al., licencia Apache-2.0), que se descarga al construir la imagen. Detalle en [svc-ia/README.md](svc-ia/README.md#licencias-de-terceros).
 
 ## Equipo
 

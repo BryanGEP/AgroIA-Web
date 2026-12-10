@@ -196,3 +196,67 @@ Se cargará a Jira como evidencia de los dailies de cada sprint.
 - Release v4.0 y, después, la Entrega 5 (despliegue en Cloud Run y CI/CD).
 
 **Bloqueos:** Ninguno.
+
+
+## 2026-12-04
+
+**Qué se hizo:**
+- BK-19, modelo de visión (partes 1 y 2 de 3). El modelo VGG16 entrenado en Keras se convirtió a ONNX con tf2onnx y se cuantizó a int8: pasó de 57.7 MB a 14.5 MB y va en git. Keras y ONNX en float32 difieren menos de 1e-6.
+- Evaluación con las 399 fotos de prueba del notebook, sacadas con la misma división del entrenamiento (la comprueba el reporte del notebook): exactitud 0.917; recall 0.93 antracnosis, 0.89 sano y 0.95 roña. Cumple el criterio (exactitud ≥ 0.85, recall ≥ 0.80).
+- svc-ia sirve el modelo con onnxruntime en CPU, sin TensorFlow: verifica el sha256, carga una sola sesión por proceso, preprocesa como en el entrenamiento y gira la foto según su EXIF. Una imagen que no se puede leer da 400 en el endpoint y `clasificador_fallo` al momento en el worker.
+- Diagnóstico de punta a punta por el gateway: el resultado guardado en svc-contenido coincide con el de `evaluar.py`. 110 pruebas de svc-ia en verde.
+- Dependencias nuevas en svc-ia: onnxruntime, numpy y Pillow.
+
+**Qué sigue:**
+- Parte 3 de BK-19: actualizar la documentación (definición técnica, eventos, Postman, README) que todavía dice que no hay modelo.
+
+**Bloqueos:** Ninguno.
+
+
+## 2026-12-09 · Sprint 5
+
+**Integrante:** Bryan Gael Esquivel Pérez
+
+**Qué se hizo:**
+- Quitado de fondo con U²-Net (u2netp) en svc-ia antes de clasificar, igual que en el proyecto original de detección: recorta el aguacate y lo centra sobre fondo blanco. Es idéntico a rembg 2.0.87 sin instalarlo completo.
+- Aciertos con fotos de campo: de 17 a 26 de 55. La confianza del modelo no separa aciertos de errores, así que no se usa umbral.
+- Diagnóstico marcado como «Experimental», con aviso, imagen procesada junto al resultado, sin productos sugeridos y «no concluyente» cuando no hay aguacate o falla el quitado de fondo.
+- Imagen procesada guardada en svc-contenido con las mismas reglas de acceso que la foto original.
+
+**Qué sigue:**
+- Revisión antes de la nube: configuración de producción, permisos de los contenedores sin root, fotos en WebP, panel de eventos, matriz y Postman.
+- Despliegue en Cloud Run.
+
+**Bloqueos:** No se tienen las fotos del dataset ni fotos de campo de antracnosis para completar la medición.
+
+## 2026-12-09 · Sprint 5
+
+**Integrante:** Bryan Gael Esquivel Pérez
+
+**Qué se hizo:**
+- Archivos en Cloud Storage con django-storages, activados solo por variables de entorno (`ALMACENAMIENTO=gcs` y `GCS_BUCKET`), con bucket privado y autenticación por la cuenta de servicio de Cloud Run. Las fotos de productos se sirven por el gateway y las de diagnóstico solo por el endpoint autenticado.
+- Dockerfiles multi-stage: la etapa de producción ya no lleva herramientas de desarrollo (web de 643 a 356 MB; svc-usuarios de 482 a 341 MB).
+- Prueba de infra corregida: el compose de producción acepta volúmenes con nombre y solo rechaza montar carpetas del repo.
+
+**Qué sigue:**
+- Crear el proyecto en Google Cloud y desplegar.
+
+**Bloqueos:** Ninguno.
+
+## 2026-12-09 · Sprint 5
+
+**Integrante:** Bryan Gael Esquivel Pérez
+
+**Qué se hizo:**
+- Despliegue en Google Cloud (proyecto `agroia-web-tecnm`): web, svc-usuarios, svc-tienda, svc-contenido y svc-ia en Cloud Run (solo web pública), y una máquina virtual con PostgreSQL, MongoDB, Redis, el agente, los consumidores de eventos y el worker de IA.
+- Fotos en Cloud Storage privado, 16 secretos en Secret Manager, imágenes en Artifact Registry construidas con Cloud Build y firewall sin SSH ni RDP abiertos a internet.
+- Datos iniciales con Cloud Run Jobs: catálogo demo y asignación del administrador.
+- CD con GitHub Actions al hacer push a main, autenticado con Workload Identity Federation (sin llaves).
+- Prueba en la nube: registro y verificación por correo, pedido y pago, eventos por Redis en la bitácora, chat con el agente y diagnóstico por imagen.
+- Alerta de presupuesto de 180 MXN; la máquina virtual se apaga cuando no se usa.
+- Corrección: la imagen procesada del diagnóstico se sirve con su tipo real.
+
+**Qué sigue:**
+- Documento de la Entrega 5, Jira con todos los sprints y demo final.
+
+**Bloqueos:** Ninguno.

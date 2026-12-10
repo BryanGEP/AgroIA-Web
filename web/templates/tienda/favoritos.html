@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Mis favoritos{% endblock %}
+{% block contenido %}
+{% include "componentes/seccion.html" with titulo="Mis favoritos" texto="Los productos que guardaste para encontrarlos rápido." compacta=True %}
+<div class="max-w-6xl mx-auto px-4 py-8 md:py-10">
+  <div class="mb-2 min-h-6">{% include "componentes/cargando.html" with id="cargando" texto="Cargando favoritos…" %}</div>
+  <div id="resultados" aria-live="polite">
+    {% include "tienda/parciales/_favoritos.html" %}
+  </div>
+</div>
+{% endblock %}

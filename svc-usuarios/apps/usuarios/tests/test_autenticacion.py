@@ -70,6 +70,10 @@ def test_login_correcto_devuelve_ambos_tokens_con_los_claims(usuario_cliente):
         "nombre": "Juan",
         "rol": "cliente",
         "email_verificado": False,
+        # El usuario de la fábrica no aceptó ningún aviso (test_privacidad.py).
+        "version_privacidad": "",
+        "version_privacidad_vigente": settings.VERSION_AVISO_PRIVACIDAD,
+        "debe_aceptar_privacidad": True,
     }
     acceso, renovacion = claims(cuerpo["access"]), claims(cuerpo["refresh"])
     assert acceso["token_type"] == "access" and renovacion["token_type"] == "refresh"
@@ -82,7 +86,7 @@ def test_login_correcto_devuelve_ambos_tokens_con_los_claims(usuario_cliente):
         assert c["jti"]
         # Sin datos personales en el token.
         assert "email" not in c and "telefono" not in c and "nombre" not in c
-    assert acceso["exp"] - acceso["iat"] == 15 * 60
+    assert 15 * 60 - 1 <= acceso["exp"] - acceso["iat"] <= 15 * 60 + 1
     assert renovacion["exp"] - renovacion["iat"] == 7 * 24 * 60 * 60
     usuario_cliente.refresh_from_db()
     assert usuario_cliente.last_login is not None

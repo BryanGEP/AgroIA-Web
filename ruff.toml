@@ -2,7 +2,8 @@
 # Dentro de los contenedores se monta en /ruff.toml para que `ruff check .` la encuentre.
 line-length = 100
 target-version = "py312"
-extend-exclude = ["venv", "**/venv", "**/migrations"]
+# entrenamiento/original: el notebook del modelo de visión (fuera de git, no es código del repo).
+extend-exclude = ["venv", "**/venv", "**/migrations", "**/entrenamiento/original"]
 
 [lint]
 select = [

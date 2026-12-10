@@ -1,13 +1,15 @@
 """Filtros de plantilla del panel: resumen legible de la bitácora, fechas y ids cortos."""
 
-from datetime import datetime
-
 from django import template
-from django.utils import timezone
 
+from apps.catalogo.templatetags.agroia import fecha
 from apps.panel import bitacora
 
 register = template.Library()
+
+# La conversión a la hora local vive en las etiquetas comunes (agroia.py); el panel la reutiliza
+# con el mismo nombre para que sus plantillas no cambien.
+register.filter("fecha", fecha)
 
 
 @register.filter
@@ -18,20 +20,6 @@ def resumen_evento(evento: dict) -> str:
 @register.filter
 def nombre_tipo(tipo: str) -> str:
     return bitacora.nombre_de_tipo(tipo or "")
-
-
-@register.filter
-def fecha(valor):
-    """Texto ISO 8601 de un servicio → datetime en la hora local (para |date)."""
-    if not valor:
-        return None
-    try:
-        momento = datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    if timezone.is_naive(momento):
-        return momento
-    return timezone.localtime(momento)
 
 
 @register.filter
@@ -69,6 +57,7 @@ def secciones_panel() -> list[tuple[str, str]]:
         ("Pedidos", reverse("panel:pedidos")),
         ("Productos", reverse("panel:productos")),
         ("Categorías", reverse("panel:categorias")),
+        ("Reseñas", reverse("panel:resenas")),
         ("Usuarios", reverse("panel:usuarios")),
         ("Bitácora", reverse("panel:bitacora")),
         ("Eventos", reverse("panel:eventos")),

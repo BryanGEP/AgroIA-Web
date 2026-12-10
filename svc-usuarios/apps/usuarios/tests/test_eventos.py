@@ -12,6 +12,8 @@ from rest_framework.test import APIClient
 
 from agroia_comun.eventos import conexion
 from agroia_comun.eventos.catalogo import STREAM_USUARIOS
+from agroia_comun.outbox import relevo
+from agroia_comun.outbox.models import EventoPendiente
 from apps.usuarios import servicios
 from apps.usuarios.models import Usuario
 from tests.datos import REGISTRO
@@ -89,7 +91,7 @@ class RedisCaido(fakeredis.FakeRedis):
         raise redis.ConnectionError("Error 111 connecting to redis:6379. Connection refused.")
 
 
-def test_con_redis_caido_el_registro_responde_201_y_queda_evento_no_publicado(
+def test_con_redis_caido_el_registro_responde_201_y_los_eventos_esperan_en_el_outbox(
     caplog, django_capture_on_commit_callbacks
 ):
     caplog.set_level(logging.INFO, logger="eventos")
@@ -100,7 +102,26 @@ def test_con_redis_caido_el_registro_responde_201_y_queda_evento_no_publicado(
     assert respuesta.status_code == 201
     assert Usuario.objects.filter(email=REGISTRO["email"]).exists()
     lineas = [json.loads(r.getMessage()) for r in caplog.records if r.name == "eventos"]
-    assert {x["evento"] for x in lineas} == {"evento_no_publicado"}
+    assert {x["evento"] for x in lineas} == {"outbox_publicacion_fallida"}
     assert {x["tipo"] for x in lineas} == {"usuario_registrado", "correo_solicitado"}
     assert all("Connection refused" in x["motivo"] for x in lineas)
     assert REGISTRO["email"] not in caplog.text
+    # Nada se perdió: los dos eventos esperan en la tabla.
+    pendientes = EventoPendiente.objects.filter(publicado_en__isnull=True)
+    assert {e.tipo for e in pendientes} == {"usuario_registrado", "correo_solicitado"}
+
+
+def test_cuando_redis_vuelve_el_relevo_publica_los_eventos_una_sola_vez(
+    redis_de_eventos, django_capture_on_commit_callbacks
+):
+    conexion.usar(RedisCaido(decode_responses=True))
+    registrar(django_capture_on_commit_callbacks)
+    ids = {str(e.id) for e in EventoPendiente.objects.all()}
+    conexion.usar(redis_de_eventos)
+
+    assert relevo.publicar_pendientes().publicados == 2
+    assert relevo.publicar_pendientes().publicados == 0
+
+    assert {s["id"] for s in eventos(redis_de_eventos)} <= ids
+    assert [s["tipo"] for s in eventos(redis_de_eventos)] == ["usuario_registrado"]
+    assert EventoPendiente.objects.filter(publicado_en__isnull=True).count() == 0

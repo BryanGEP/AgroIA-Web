@@ -32,3 +32,6 @@ os.environ["JWT_ISSUER"] = "agroia-usuarios"
 os.environ["CORS_ALLOWED_ORIGINS"] = "http://app.agroia.test"
 
 from config.settings import *  # noqa: E402, F403
+
+# WhiteNoise avisa si STATIC_ROOT no existe; en las pruebas no se corre collectstatic.
+STATIC_ROOT = Path(tempfile.mkdtemp(prefix="agroia-web-estaticos-"))

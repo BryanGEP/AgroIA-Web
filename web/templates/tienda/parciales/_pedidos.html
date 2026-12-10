@@ -1,0 +1,23 @@
+{% comment %} Lista de «Mis pedidos»: lo que devuelve la vista a HTMX y lo que incluye la página
+   completa. Con HTMX trae también los chips del filtro fuera de banda. {% endcomment %}
+{% load agroia %}
+{% if parcial %}{% include "tienda/parciales/_filtro_estado.html" with oob=True %}{% endif %}
+{% if pedidos.results %}
+  <ul class="flex flex-col gap-3">
+    {% for pedido in pedidos.results %}
+      <li><a href="{% url 'tienda:pedido' pedido.id %}" class="card rounded-box border border-base-300 bg-tarjeta hover:border-primary">
+        <div class="card-body flex-row flex-wrap items-center justify-between gap-3 p-4">
+          <div><p class="font-display text-lg font-bold">Pedido #{{ pedido.id }}</p><p class="text-sm text-suave">{{ pedido.creado_en|fecha|date:"j M Y"|lower }} · {{ pedido.items|length }} producto{{ pedido.items|length|pluralize }}</p></div>
+          <div class="flex items-center gap-3">{% include "componentes/estado_pedido.html" with estado=pedido.estado %}<span class="font-display text-xl font-bold tabular-nums text-andosol">{{ pedido.total|pesos }}</span></div>
+        </div>
+      </a></li>
+    {% endfor %}
+  </ul>
+  {% include "componentes/paginador.html" with etiqueta="Páginas de mis pedidos" %}
+{% elif estado %}
+  {% url 'tienda:mis_pedidos' as mis_pedidos %}
+  {% include "componentes/estado_vacio.html" with titulo=titulo_vacio texto="Cuando tengas uno, aparecerá aquí." enlace=mis_pedidos accion="Ver todos tus pedidos" %}
+{% else %}
+  {% url 'catalogo:lista' as catalogo %}
+  {% include "componentes/estado_vacio.html" with titulo="Todavía no tienes pedidos" texto="Cuando compres, aquí verás su estado." enlace=catalogo accion="Ir al catálogo" %}
+{% endif %}

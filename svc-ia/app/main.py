@@ -4,7 +4,7 @@ svc-ia es un adaptador: expone el contrato de AgroIA-Web y traduce las preguntas
 API del contenedor `agente` (repo BryanGEP/AgroIA), sin copiar su código. No guarda
 nada: las conversaciones y los diagnósticos los guarda svc-contenido, y en la Entrega 2
 el gateway orquesta ambas llamadas. Cada respuesta trae `id` y `estado` para volverse
-asíncrona en la Entrega 4.
+asíncrona en la Entrega 4. El diagnóstico usa el modelo de visión ONNX (app/vision.py).
 """
 
 from fastapi import Depends, FastAPI, File, UploadFile
@@ -14,11 +14,12 @@ from agroia_comun.eventos import correlacion
 from agroia_comun.eventos.sobre import ENCABEZADO_CORRELACION
 from app import config
 from app.agente import AgenteNoDisponible, ClienteAgente, obtener_agente
+from app.diagnostico import diagnosticar as diagnosticar_imagen
 from app.errores import ErrorApi, registrar_manejadores
 from app.esquemas import Diagnostico, Error, Pregunta, RespuestaAgente, Salud, Solicitud
 from app.seguridad import Usuario, llave_publica, usuario_con_rol
 from app.solicitudes import registro
-from app.vision import Clasificador, obtener_clasificador
+from app.vision import Clasificador, ImagenIlegible, obtener_clasificador
 
 config.validar(config.settings)
 llave_publica()  # con AUTH_ACTIVA, sin llave pública el servicio no arranca
@@ -157,7 +158,7 @@ def preguntar(
         503,
         e503={
             "error": "modelo_no_disponible",
-            "detalle": "El modelo de diagnóstico se integrará en una entrega posterior.",
+            "detalle": "El modelo de diagnóstico no está disponible en este momento.",
         },
     ),
 )
@@ -166,11 +167,17 @@ def diagnosticar(
     usuario: Usuario = Depends(usuario_con_rol),
     clasificador: Clasificador | None = Depends(obtener_clasificador),
 ) -> Diagnostico:
-    """Clasifica la imagen en `sano`, `rona` o `antracnosis`.
+    """Clasifica la imagen en `sano`, `rona` o `antracnosis` con el modelo de visión
+    (`modelo_version` dice cuál; hoy `aguacate-vgg16-v1`, entrenado con fotos de frutos).
 
-    Primero valida la imagen. **Hoy no hay modelo de visión**: responde 503
-    `modelo_no_disponible` hasta que se integre en una entrega posterior. No guarda la
-    imagen ni el resultado (eso lo hace svc-contenido).
+    Antes de clasificar quita el fondo y recorta al aguacate (`preprocesamiento`, por ejemplo
+    `fondo-u2netp-v1`). Si no encuentra un aguacate o no puede quitar el fondo, responde 200 con
+    `concluyente: false` y su `motivo` (`sin_objeto`, `fondo_fallo` o `sin_modelo_fondo`), sin
+    `clase`. No devuelve la imagen procesada.
+
+    Primero valida la imagen: 400 si no es JPG o PNG, pesa más de 5 MB o no se puede leer.
+    Responde 503 `modelo_no_disponible` si el modelo no está o su sha256 no coincide. No
+    guarda la imagen ni el resultado (eso lo hace svc-contenido).
     """
     contenido = imagen.file.read(TAMANO_MAXIMO_IMAGEN + 1)
     if len(contenido) > TAMANO_MAXIMO_IMAGEN:
@@ -181,16 +188,14 @@ def diagnosticar(
         raise ErrorApi(
             503,
             "modelo_no_disponible",
-            "El modelo de diagnóstico se integrará en una entrega posterior.",
+            "El modelo de diagnóstico no está disponible en este momento.",
         )
 
-    resultado = clasificador.clasificar(contenido)
-    datos = {
-        "clase": resultado.clase,
-        "confianza": resultado.confianza,
-        "probabilidades": resultado.probabilidades,
-        "modelo_version": clasificador.modelo_version,
-    }
+    try:
+        resultado = diagnosticar_imagen(contenido, clasificador)
+    except ImagenIlegible as error:
+        raise _imagen_invalida(str(error)) from error
+    datos = {**resultado.datos(), "modelo_version": clasificador.modelo_version}
     solicitud = registro.guardar("diagnostico", usuario, datos)
     return Diagnostico(id=solicitud["id"], estado="listo", **datos)
 

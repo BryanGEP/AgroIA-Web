@@ -1,10 +1,12 @@
-"""Filtros de plantilla del gateway: precios, ficha técnica y categorías."""
+"""Filtros de plantilla del gateway: precios, fechas, ficha técnica y categorías."""
 
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
 from django import template
 from django.contrib.staticfiles import finders
 from django.templatetags.static import static
+from django.utils import timezone
 
 register = template.Library()
 
@@ -44,6 +46,30 @@ def pesos(valor) -> str:
     except (InvalidOperation, TypeError, ValueError):
         return ""
     return f"${cantidad:,.2f}"
+
+
+@register.filter
+def estrellas(valor) -> str:
+    """Calificación de 1 a 5 en estrellas: 4 → ★★★★☆ (el nombre accesible va aparte)."""
+    try:
+        llenas = max(0, min(5, int(float(valor) + 0.5)))  # 4.5 → 5, no al par más cercano
+    except (TypeError, ValueError):
+        llenas = 0
+    return "★" * llenas + "☆" * (5 - llenas)
+
+
+@register.filter
+def fecha(valor):
+    """Texto ISO 8601 de un servicio → datetime en la hora local (para |date)."""
+    if not valor:
+        return None
+    try:
+        momento = datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if timezone.is_naive(momento):
+        return momento
+    return timezone.localtime(momento)
 
 
 @register.filter
@@ -140,3 +166,9 @@ def foto_ambiente(nombre: str) -> str:
     """URL de la foto de ambiente `nombre`, o "" si todavía no se agregó."""
     ruta = FOTOS_AMBIENTE.format(nombre)
     return static(ruta) if finders.find(ruta) else ""
+
+
+@register.simple_tag(takes_context=True)
+def favorito_marcado(context, slug: str) -> bool:
+    """¿El usuario guardó este producto? (`favoritos` lo pone un context processor)."""
+    return slug in context.get("favoritos", ())

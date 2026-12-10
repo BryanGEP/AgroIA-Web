@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "AgroIA-Web",
-    "description": "API de AgroIA-Web. Usa el entorno `AgroIA-Web · local`.\n\n**Antes de la primera corrida:** `docker compose exec svc-tienda python manage.py cargar_datos_demo` y `docker compose exec svc-usuarios python manage.py cargar_usuarios_demo` (cuentas de demostración, solo en desarrollo). Antes de cada corrida: `reiniciar_limites` en svc-usuarios y en svc-contenido (la última petición de «Seguridad» gasta el límite de preguntas a la IA del cliente).\n\n**Tokens:** la carpeta «Autenticación» inicia sesión a través del gateway y guarda `token` (cliente verificado) y `token_admin`; svc-usuarios registra una cuenta nueva y guarda `token_usuario` y `token_sin_verificar`. La carpeta «Gateway» recorre el proxy `{{base_gateway}}/api/`. No hay que pegar tokens a mano, salvo `token_vencido` (opcional, para un caso de «Seguridad»): `python infra/emitir_token.py --vencido`.\n\n**Correr la colección completa:** las carpetas están en orden para el Runner. Las peticiones con imagen usan `archivos/imagen-prueba.png`: en *Settings → General → Working directory* elige la carpeta `docs/postman/`. Con Newman, desde la raíz del repo: `newman run docs/postman/AgroIA-Web.postman_collection.json -e docs/postman/local.postman_environment.json --working-dir docs/postman --env-var token_vencido=$(python infra/emitir_token.py --vencido)`.\n\n**Límites:** una corrida hace 8 logins antes del caso del 429 (sobra el 20 % de los 10 por minuto); «Seguridad» agota el resto, así que espera un minuto antes de otra corrida. Cada corrida usa 2 de los 5 registros por hora por IP y 1 de los 3 correos de recuperación y de reenvío por hora.",
+    "description": "API de AgroIA-Web. Usa el entorno `AgroIA-Web · local`.\n\n**Antes de la primera corrida:** `docker compose exec svc-tienda python manage.py cargar_datos_demo` y `docker compose exec svc-usuarios python manage.py cargar_usuarios_demo` (cuentas de demostración, solo en desarrollo). Antes de cada corrida: `reiniciar_limites` en svc-usuarios y en svc-contenido (la última petición de «Seguridad» gasta el límite de preguntas a la IA del cliente).\n\n**Tokens:** la carpeta «Autenticación» inicia sesión a través del gateway y guarda `token` (cliente verificado) y `token_admin`; svc-usuarios registra una cuenta nueva y guarda `token_usuario` y `token_sin_verificar`. La carpeta «Gateway» recorre el proxy `{{base_gateway}}/api/`. No hay que pegar tokens a mano, salvo `token_vencido` (opcional, para un caso de «Seguridad»): `python infra/emitir_token.py --vencido`.\n\n**Correr la colección completa:** las carpetas están en orden para el Runner. Las peticiones con imagen usan `archivos/imagen-prueba.png` (lisa: sin aguacate) y `archivos/fruto-sintetico.jpg` (un óvalo verde que U²-Net separa del fondo; no es una foto real): en *Settings → General → Working directory* elige la carpeta `docs/postman/`. Con Newman, desde la raíz del repo: `newman run docs/postman/AgroIA-Web.postman_collection.json -e docs/postman/local.postman_environment.json --working-dir docs/postman --env-var token_vencido=$(python infra/emitir_token.py --vencido)`.\n\n**Límites:** una corrida hace 8 logins antes del caso del 429 (sobra el 20 % de los 10 por minuto); «Seguridad» agota el resto, así que espera un minuto antes de otra corrida. Cada corrida usa 2 de los 5 registros por hora por IP y 1 de los 3 correos de recuperación y de reenvío por hora.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -597,6 +597,10 @@
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
                   "const cuerpo = pm.response.json();",
                   "pm.test(\"Es la cuenta recién creada\", () => pm.expect(cuerpo.usuario.id).to.eql(pm.environment.get(\"usuario_id\")));",
+                  "pm.test(\"Trae el estado del aviso de privacidad (acaba de aceptar el vigente al registrarse)\", () => {",
+                  "    pm.expect(cuerpo.usuario.version_privacidad).to.eql(cuerpo.usuario.version_privacidad_vigente);",
+                  "    pm.expect(cuerpo.usuario.debe_aceptar_privacidad).to.eql(false);",
+                  "});",
                   "pm.environment.set(\"token_usuario\", cuerpo.access);",
                   "pm.environment.set(\"refresh_usuario\", cuerpo.refresh);",
                   "// La cuenta recién registrada no ha verificado su correo: sirve como token_sin_verificar.",
@@ -697,7 +701,93 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Es el usuario del token\", () => pm.expect(pm.response.json().id).to.eql(pm.environment.get(\"usuario_id\")));"
+                  "pm.test(\"Es el usuario del token\", () => pm.expect(pm.response.json().id).to.eql(pm.environment.get(\"usuario_id\")));",
+                  "pm.test(\"Trae el estado del aviso de privacidad\", () => pm.expect(pm.response.json()).to.include.keys(\"version_privacidad\", \"version_privacidad_vigente\", \"debe_aceptar_privacidad\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aceptar el aviso de privacidad vigente",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_usuarios}}/api/v1/auth/aceptar-privacidad/",
+              "host": [
+                "{{base_usuarios}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "aceptar-privacidad",
+                ""
+              ]
+            },
+            "description": "Sin cuerpo: guarda en el usuario del token la versión vigente del aviso (`VERSION_AVISO_PRIVACIDAD`) y la fecha, y responde el perfil. Como la cuenta nueva ya aceptó la vigente al registrarse, responde 200 sin cambiar nada (aceptar dos veces no falla). Con `token_usuario`.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_usuario}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "const cuerpo = pm.response.json();",
+                  "pm.test(\"Es el usuario del token\", () => pm.expect(cuerpo.id).to.eql(pm.environment.get(\"usuario_id\")));",
+                  "pm.test(\"Queda con la versión vigente\", () => {",
+                  "    pm.expect(cuerpo.version_privacidad).to.eql(cuerpo.version_privacidad_vigente);",
+                  "    pm.expect(cuerpo.debe_aceptar_privacidad).to.eql(false);",
+                  "    pm.expect(cuerpo.acepto_privacidad_en).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aceptar el aviso sin token → 401",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_usuarios}}/api/v1/auth/aceptar-privacidad/",
+              "host": [
+                "{{base_usuarios}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "aceptar-privacidad",
+                ""
+              ]
+            },
+            "description": "Sin `Authorization`: 401.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Trae el formato de error\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
                 ]
               }
             }
@@ -3769,6 +3859,404 @@
             }
           ],
           "description": "Convierte el carrito en pedido, lo paga (pago simulado) y recorre los estados con el administrador. Crear pedido exige un cliente con correo verificado (`token`); el pedido descuenta stock en una transacción."
+        },
+        {
+          "name": "Reseñas",
+          "item": [
+            {
+              "name": "Listar reseñas de un producto (público)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/productos/{{producto_slug}}/resenas/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{producto_slug}}",
+                    "resenas",
+                    ""
+                  ]
+                },
+                "description": "Sin token. Solo las visibles, de 20 en 20, con `promedio` y `distribucion`. El autor es siempre «Cliente verificado»; nunca sale el `usuario_id`.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Trae promedio y distribución\", () => { const c = pm.response.json(); pm.expect(c).to.have.property(\"promedio\"); pm.expect(c.distribucion).to.have.all.keys(\"1\",\"2\",\"3\",\"4\",\"5\"); });",
+                      "pm.test(\"No expone al usuario\", () => pm.expect(pm.response.text()).to.not.include(\"usuario_id\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reseñar sin token → 401",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/productos/{{producto_slug}}/resenas/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{producto_slug}}",
+                    "resenas",
+                    ""
+                  ]
+                },
+                "description": "Escribir una reseña pide token.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"calificacion\": 5,\n  \"texto\": \"Funcionó muy bien.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 401\", () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reseñar con calificación 9 → 400",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/productos/{{producto_slug}}/resenas/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{producto_slug}}",
+                    "resenas",
+                    ""
+                  ]
+                },
+                "description": "La calificación va de 1 a 5; se valida antes de revisar si recibió el producto.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"calificacion\": 9\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Señala la calificación\", () => pm.expect(pm.response.json().campos).to.have.property(\"calificacion\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reseñar sin haber recibido el producto → 403",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/productos/{{producto_slug}}/resenas/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{producto_slug}}",
+                    "resenas",
+                    ""
+                  ]
+                },
+                "description": "Solo quien tiene un pedido **entregado** con ese producto puede reseñarlo. Con los datos demo, el cliente todavía no tiene pedidos entregados. Una segunda reseña del mismo producto responde 409 `resena_existente`.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"calificacion\": 5,\n  \"texto\": \"Funcionó muy bien.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));",
+                      "pm.test(\"Código sin_compra_entregada\", () => pm.expect(pm.response.json().error).to.eql(\"sin_compra_entregada\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Mi reseña de un producto",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/productos/{{producto_slug}}/resenas/mia/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "productos",
+                    "{{producto_slug}}",
+                    "resenas",
+                    "mia",
+                    ""
+                  ]
+                },
+                "description": "Dice si el usuario ya reseñó el producto (con `visible`) y si todavía puede hacerlo.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Trae puede_resenar y resena\", () => { const c = pm.response.json(); pm.expect(c.puede_resenar).to.be.a(\"boolean\"); pm.expect(c).to.have.property(\"resena\"); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Listar todas las reseñas (admin)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/resenas/?visible=false",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "resenas",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "visible",
+                      "value": "false"
+                    }
+                  ]
+                },
+                "description": "Solo administrador. Incluye las ocultas, con producto y `usuario_id`. Filtros: `producto` (slug) y `visible`.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Listar todas las reseñas como cliente → 403",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/resenas/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "resenas",
+                    ""
+                  ]
+                },
+                "description": "Solo el administrador modera.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 403\", () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Ocultar una reseña que no existe (admin) → 404",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_tienda}}/api/v1/resenas/999999/",
+                  "host": [
+                    "{{base_tienda}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "resenas",
+                    "999999",
+                    ""
+                  ]
+                },
+                "description": "`{\"visible\": false}` la oculta y `true` la vuelve a mostrar; no se borra.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"visible\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_admin}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 404\", () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -4655,7 +5143,7 @@
                     ""
                   ]
                 },
-                "description": "multipart/form-data, solo la foto (JPG o PNG, máx. 5 MB). Se guarda y se manda al worker de svc-ia por eventos (diagnostico_solicitado). Sin modelo de visión termina en fallido con modelo_no_disponible.",
+                "description": "multipart/form-data, solo la foto (JPG o PNG, máx. 5 MB). Se guarda y se manda al worker de svc-ia por eventos (diagnostico_solicitado). Lo clasifica el modelo de visión: termina en listo (o en fallido con modelo_no_disponible si svc-ia no tiene el modelo).",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -4710,7 +5198,7 @@
                     ""
                   ]
                 },
-                "description": "pendiente mientras el worker lo atiende; listo con la clase, o fallido con el código. es_prueba es true si lo dio el clasificador de prueba (solo en desarrollo).",
+                "description": "pendiente mientras el worker lo atiende; listo con la clase, o fallido con el código. Con la foto de prueba (lisa) queda listo pero no concluyente (motivo sin_objeto, sin clase). es_prueba es true si lo dio el clasificador de prueba (solo en desarrollo). imagen_procesada_url apunta a la imagen sin fondo que analizó el modelo (null si no hay).",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -4730,9 +5218,12 @@
                     "exec": [
                       "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
                       "const d = pm.response.json();",
-                      "pm.test(\"Trae estado y es_prueba\", () => {",
+                      "pm.test(\"Trae estado, es_prueba y los campos de quitar el fondo\", () => {",
                       "    pm.expect([\"pendiente\", \"listo\", \"fallido\"]).to.include(d.estado);",
                       "    pm.expect(d.es_prueba).to.be.a(\"boolean\");",
+                      "    pm.expect(d.concluyente).to.be.a(\"boolean\");",
+                      "    pm.expect(d).to.have.property(\"motivo\");",
+                      "    pm.expect(d).to.have.property(\"imagen_procesada_url\");",
                       "});"
                     ]
                   }
@@ -4979,6 +5470,143 @@
                   ]
                 },
                 "description": "Endpoint autenticado.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"Formato común de error\", () => {",
+                      "    const cuerpo = pm.response.json();",
+                      "    pm.expect(cuerpo).to.have.property(\"error\").that.is.a(\"string\");",
+                      "    pm.expect(cuerpo).to.have.property(\"detalle\").that.is.a(\"string\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Imagen procesada sin ella → 404",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_contenido}}/api/v1/diagnosticos/{{diagnostico_id}}/imagen-procesada/",
+                  "host": [
+                    "{{base_contenido}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "diagnosticos",
+                    "{{diagnostico_id}}",
+                    "imagen-procesada",
+                    ""
+                  ]
+                },
+                "description": "La imagen sin fondo que analizó el modelo: mismas reglas que la foto (dueño o administrador; 404 para los demás; Cache-Control: private). Este diagnóstico se guardó a mano con «Guardar diagnóstico», sin imagen procesada: 404 también para el dueño.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Formato común de error\", () => {",
+                      "    const cuerpo = pm.response.json();",
+                      "    pm.expect(cuerpo).to.have.property(\"error\").that.is.a(\"string\");",
+                      "    pm.expect(cuerpo).to.have.property(\"detalle\").that.is.a(\"string\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Imagen procesada de otro usuario → 404",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_contenido}}/api/v1/diagnosticos/{{diagnostico_id}}/imagen-procesada/",
+                  "host": [
+                    "{{base_contenido}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "diagnosticos",
+                    "{{diagnostico_id}}",
+                    "imagen-procesada",
+                    ""
+                  ]
+                },
+                "description": "Otro cliente recibe 404, igual que con la foto: no se revela que existe.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token_usuario}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Formato común de error\", () => {",
+                      "    const cuerpo = pm.response.json();",
+                      "    pm.expect(cuerpo).to.have.property(\"error\").that.is.a(\"string\");",
+                      "    pm.expect(cuerpo).to.have.property(\"detalle\").that.is.a(\"string\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Imagen procesada sin token → 401",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_contenido}}/api/v1/diagnosticos/{{diagnostico_id}}/imagen-procesada/",
+                  "host": [
+                    "{{base_contenido}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "diagnosticos",
+                    "{{diagnostico_id}}",
+                    "imagen-procesada",
+                    ""
+                  ]
+                },
+                "description": "Sin token: 401, como la foto.",
                 "auth": {
                   "type": "noauth"
                 }
@@ -5854,7 +6482,7 @@
           "name": "Diagnóstico",
           "item": [
             {
-              "name": "Diagnosticar imagen → 503 (sin modelo)",
+              "name": "Diagnosticar imagen → 200",
               "request": {
                 "method": "POST",
                 "header": [],
@@ -5868,7 +6496,69 @@
                     ""
                   ]
                 },
-                "description": "El modelo de visión se integra en una entrega posterior: responde 503 modelo_no_disponible.",
+                "description": "Le quita el fondo a la foto con U²-Net (u2netp), la recorta al aguacate y la centra en un cuadro blanco; después la clasifica con el modelo de visión (aguacate-vgg16-v1). Usa archivos/fruto-sintetico.jpg (un óvalo verde, no una foto real: la clase no significa nada). 400 si no es JPG o PNG, pesa más de 5 MB o no se puede leer; 503 modelo_no_disponible si svc-ia no tiene el modelo de visión. Experimental.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "imagen",
+                      "type": "file",
+                      "src": "archivos/fruto-sintetico.jpg",
+                      "description": "Imagen de prueba en docs/postman/archivos/ (JPG, PNG o WebP, máx. 5 MB)."
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Concluyente: sin fondo y con el modelo de visión\", () => {",
+                      "    const cuerpo = pm.response.json();",
+                      "    pm.expect(cuerpo.estado).to.eql(\"listo\");",
+                      "    pm.expect(cuerpo.concluyente).to.eql(true);",
+                      "    pm.expect(cuerpo.preprocesamiento).to.eql(\"fondo-u2netp-v1\");",
+                      "    pm.expect([\"sano\", \"rona\", \"antracnosis\"]).to.include(cuerpo.clase);",
+                      "    pm.expect(Object.keys(cuerpo.probabilidades).sort()).to.eql([\"antracnosis\", \"rona\", \"sano\"]);",
+                      "    const suma = Object.values(cuerpo.probabilidades).reduce((a, b) => a + b, 0);",
+                      "    pm.expect(suma).to.be.closeTo(1, 0.0001);",
+                      "    pm.expect(cuerpo.confianza).to.eql(cuerpo.probabilidades[cuerpo.clase]);",
+                      "    pm.expect(cuerpo.modelo_version).to.eql(\"aguacate-vgg16-v1\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Foto sin aguacate → 200 no concluyente",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{base_ia}}/diagnostico/",
+                  "host": [
+                    "{{base_ia}}"
+                  ],
+                  "path": [
+                    "diagnostico",
+                    ""
+                  ]
+                },
+                "description": "Una foto en la que no hay un aguacate que recortar (archivos/imagen-prueba.png, lisa) no es un error: 200 con concluyente false, motivo sin_objeto y sin clase, confianza ni probabilidades. Lo mismo con fondo_fallo (falla U²-Net) o sin_modelo_fondo.",
                 "auth": {
                   "type": "bearer",
                   "bearer": [
@@ -5897,11 +6587,14 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test(\"Responde 503\", () => pm.response.to.have.status(503));",
-                      "pm.test(\"Formato común de error\", () => {",
+                      "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"No concluyente, sin clase\", () => {",
                       "    const cuerpo = pm.response.json();",
-                      "    pm.expect(cuerpo).to.have.property(\"error\").that.is.a(\"string\");",
-                      "    pm.expect(cuerpo).to.have.property(\"detalle\").that.is.a(\"string\");",
+                      "    pm.expect(cuerpo.concluyente).to.eql(false);",
+                      "    pm.expect(cuerpo.motivo).to.eql(\"sin_objeto\");",
+                      "    pm.expect(cuerpo.clase).to.eql(null);",
+                      "    pm.expect(cuerpo.confianza).to.eql(null);",
+                      "    pm.expect(cuerpo.probabilidades).to.eql(null);",
                       "});"
                     ]
                   }
@@ -5909,7 +6602,7 @@
               ]
             }
           ],
-          "description": "Clasificación de imágenes de aguacate. En la Entrega 2 no hay modelo de visión: después de validar la imagen responde 503 `modelo_no_disponible`."
+          "description": "Clasificación de imágenes de aguacate con el modelo de visión `aguacate-vgg16-v1` (VGG16 en ONNX). Después de validar la imagen responde 200 con la clase, la confianza y las probabilidades; 503 `modelo_no_disponible` si svc-ia no tiene el modelo."
         }
       ]
     },
@@ -6652,7 +7345,7 @@
           ]
         },
         {
-          "name": "Diagnóstico sin modelo → 503 (gateway)",
+          "name": "Diagnóstico → 200 (gateway)",
           "request": {
             "method": "POST",
             "header": [],
@@ -6668,7 +7361,7 @@
                 ""
               ]
             },
-            "description": "Mientras no haya modelo de visión, svc-ia responde 503 `modelo_no_disponible`; la pantalla muestra «El diagnóstico por imagen estará disponible pronto».",
+            "description": "El proxy del gateway reenvía la foto a svc-ia, que le quita el fondo y la clasifica con el modelo de visión. Si svc-ia no tiene el modelo responde 503 `modelo_no_disponible` y la pantalla muestra «El diagnóstico por imagen estará disponible pronto».",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -6685,7 +7378,7 @@
                 {
                   "key": "imagen",
                   "type": "file",
-                  "src": "archivos/imagen-prueba.png"
+                  "src": "archivos/fruto-sintetico.jpg"
                 }
               ]
             }
@@ -6696,8 +7389,19 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Responde 503\", () => pm.response.to.have.status(503));",
-                  "pm.test(\"modelo_no_disponible\", () => pm.expect(pm.response.json().error).to.eql(\"modelo_no_disponible\"));"
+                  "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Concluyente: sin fondo y con el modelo de visión\", () => {",
+                  "    const cuerpo = pm.response.json();",
+                  "    pm.expect(cuerpo.estado).to.eql(\"listo\");",
+                  "    pm.expect(cuerpo.concluyente).to.eql(true);",
+                  "    pm.expect(cuerpo.preprocesamiento).to.eql(\"fondo-u2netp-v1\");",
+                  "    pm.expect([\"sano\", \"rona\", \"antracnosis\"]).to.include(cuerpo.clase);",
+                  "    pm.expect(Object.keys(cuerpo.probabilidades).sort()).to.eql([\"antracnosis\", \"rona\", \"sano\"]);",
+                  "    const suma = Object.values(cuerpo.probabilidades).reduce((a, b) => a + b, 0);",
+                  "    pm.expect(suma).to.be.closeTo(1, 0.0001);",
+                  "    pm.expect(cuerpo.confianza).to.eql(cuerpo.probabilidades[cuerpo.clase]);",
+                  "    pm.expect(cuerpo.modelo_version).to.eql(\"aguacate-vgg16-v1\");",
+                  "});"
                 ]
               }
             }

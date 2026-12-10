@@ -12,6 +12,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from agroia_comun.configuracion import (
     ISSUER_POR_DEFECTO,
+    configurar_https,
     configurar_logging,
     leer_llave_publica,
     validar_secret_key,
@@ -42,6 +43,9 @@ DEBUG = booleano("DJANGO_DEBUG", False)
 # Con DEBUG=False no arranca con la clave de .env.example ni con una débil.
 validar_secret_key(SECRET_KEY, DEBUG)
 ALLOWED_HOSTS = lista("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+# HTTPS detrás de Cloud Run (BK-06): cookies seguras con DEBUG=False y, por variables de
+# entorno, SECURE_SSL_REDIRECT, SECURE_PROXY_SSL_HEADER y HSTS (ver .env.example).
+globals().update(configurar_https(DEBUG))
 
 # Autenticación: True por defecto. Solo el .env local puede ponerla en False.
 AUTH_ACTIVA = booleano("AUTH_ACTIVA", True)
@@ -61,6 +65,9 @@ URL_SVC_IA = os.environ.get("URL_SVC_IA", "http://svc-ia:8000")
 SERVICIOS_TIMEOUT = float(os.environ.get("SERVICIOS_TIMEOUT", "10"))
 # Panel de administración: existencias a partir de las cuales un producto tiene stock bajo.
 PANEL_UMBRAL_STOCK_BAJO = int(os.environ.get("PANEL_UMBRAL_STOCK_BAJO", "5"))
+# Productos sugeridos en el resultado del diagnóstico por imagen. Desactivado mientras el modelo
+# sea experimental (docs/avances/vision-quitar-fondo.md); el código queda para reactivarlo.
+DIAGNOSTICO_SUGERIR_PRODUCTOS = booleano("DIAGNOSTICO_SUGERIR_PRODUCTOS", False)
 IA_TIMEOUT = float(os.environ.get("IA_TIMEOUT", "50"))
 REDIS_URL = os.environ.get("REDIS_URL", "redis://redis:6379/0")
 
@@ -92,6 +99,8 @@ MIDDLEWARE = [
     # Una línea por petición, con la ruta como patrón (sin tokens): config/peticiones.py.
     "config.peticiones.LogDePeticionesMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Estáticos (CSS, JS) desde STATIC_ROOT sin runserver (BK-05); justo después de Security.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     # Content-Security-Policy en todas las respuestas (config/seguridad.py).
     "config.seguridad.PoliticaDeContenidoMiddleware",
     # 403 a /api/ desde un origen que no está en CORS_ALLOWED_ORIGINS; antes que CORS.
@@ -122,6 +131,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.cuentas.context_processors.usuario",
+                "apps.tienda.context_processors.favoritos",
                 "apps.agroia.context_processors.widget_agroia",
             ],
         },
@@ -146,8 +156,7 @@ SESSION_ENGINE = "django.contrib.sessions.backends.db"
 SESSION_COOKIE_AGE = 7 * 24 * 60 * 60  # igual que el refresh
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
-SESSION_COOKIE_SECURE = not DEBUG
-CSRF_COOKIE_SECURE = not DEBUG
+# SESSION_COOKIE_SECURE y CSRF_COOKIE_SECURE: ver configurar_https arriba.
 
 # Encabezados de seguridad (Django los pone; se dejan explícitos).
 SECURE_CONTENT_TYPE_NOSNIFF = True

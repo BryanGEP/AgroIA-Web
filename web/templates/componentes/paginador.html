@@ -1,7 +1,8 @@
 {% comment %} Paginador que conserva los filtros. Con HTMX actualiza solo los resultados;
-   sin JavaScript, los enlaces cargan la página. Parámetros: pagina, total_paginas, paginas. {% endcomment %}
+   sin JavaScript, los enlaces cargan la página. Parámetros: pagina, total_paginas, paginas y
+   etiqueta (aria-label; por defecto «Páginas del catálogo»). {% endcomment %}
 {% if total_paginas > 1 %}
-<nav class="join mt-8" aria-label="Páginas del catálogo">
+<nav class="join mt-8" aria-label="{{ etiqueta|default:'Páginas del catálogo' }}">
   {% if pagina > 1 %}
     <a class="join-item btn border-base-300 bg-tarjeta" href="{% querystring page=pagina|add:-1 %}" hx-get="{% querystring page=pagina|add:-1 %}" hx-target="#resultados" hx-push-url="true" hx-indicator="#cargando" rel="prev">Anterior</a>
   {% endif %}

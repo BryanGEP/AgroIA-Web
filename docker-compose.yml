@@ -1,8 +1,10 @@
-# Entorno local de AgroIA-Web: cinco servicios propios, dos consumidores de eventos
-# (svc-usuarios-eventos y svc-contenido-eventos), el agente (repo AgroIA) con su base de
-# conocimiento (agente-db) y tres de infraestructura: doce contenedores.
+# Entorno local de AgroIA-Web: cinco servicios propios, cuatro procesos de eventos
+# (svc-usuarios-eventos, svc-contenido-eventos, svc-tienda-eventos y svc-ia-worker), el
+# agente (repo AgroIA) con su base de conocimiento (agente-db) y tres de infraestructura:
+# catorce contenedores.
 #
-#   docker compose up --build
+#   docker compose up --build                          # desarrollo (con docker-compose.override.yml)
+#   docker compose -f docker-compose.yml up --build -d  # producción: gunicorn y uvicorn sin --reload
 #
 # Antes de la primera vez: copiar .env.example a .env y generar las llaves JWT con
 # infra/generar_llaves.py (ver README.md). Cada servicio recibe solo sus variables.
@@ -22,9 +24,17 @@ x-django-env: &django-env
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Falta DJANGO_SECRET_KEY en .env}
   DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
   DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+  DJANGO_PROXY_SSL: ${DJANGO_PROXY_SSL:-False}
+  DJANGO_SSL_REDIRECT: ${DJANGO_SSL_REDIRECT:-False}
+  DJANGO_HSTS_SEGUNDOS: ${DJANGO_HSTS_SEGUNDOS:-0}
+  DJANGO_HSTS_SUBDOMINIOS: ${DJANGO_HSTS_SUBDOMINIOS:-False}
+  DJANGO_HSTS_PRELOAD: ${DJANGO_HSTS_PRELOAD:-False}
   AUTH_ACTIVA: ${AUTH_ACTIVA:-True}
   JWT_PUBLIC_KEY_PATH: ${JWT_PUBLIC_KEY_PATH:-/run/secrets/jwt_publica.pem}
   JWT_ISSUER: ${JWT_ISSUER:-agroia-usuarios}
+  # Archivos subidos: disco local (por omisión) o Cloud Storage (ver .env.example).
+  ALMACENAMIENTO: ${ALMACENAMIENTO:-local}
+  GCS_BUCKET: ${GCS_BUCKET:-}
 
 # Eventos entre servicios (Redis Streams, Entrega 4; ver docs/eventos.md). Van en la base
 # lógica 1 de Redis; la caché del límite de intentos sigue en la 0.
@@ -58,15 +68,12 @@ services:
       SERVICIOS_TIMEOUT: ${SERVICIOS_TIMEOUT:-10}
       IA_TIMEOUT: ${IA_TIMEOUT:-50}
       PANEL_UMBRAL_STOCK_BAJO: ${PANEL_UMBRAL_STOCK_BAJO:-5}
+      DIAGNOSTICO_SUGERIR_PRODUCTOS: ${DIAGNOSTICO_SUGERIR_PRODUCTOS:-False}
       # Orígenes que pueden usar el proxy /api/ desde un navegador (separados por coma).
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
     secrets:
       - source: jwt_publica
         target: jwt_publica.pem
-    volumes:
-      - ./web:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -103,10 +110,6 @@ services:
         target: jwt_publica.pem
       - source: jwt_privada
         target: jwt_privada.pem
-    volumes:
-      - ./svc-usuarios:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     ports:
       - "127.0.0.1:8001:8000"
     depends_on:
@@ -130,9 +133,6 @@ services:
     stop_grace_period: 30s
     environment: *svc-usuarios-env
     volumes:
-      - ./svc-usuarios:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
       - ./infra/llaves/publica.pem:/run/secrets/jwt_publica.pem:ro
       - ./infra/llaves/privada.pem:/run/secrets/jwt_privada.pem:ro
     depends_on:
@@ -146,7 +146,7 @@ services:
     build:
       context: .
       dockerfile: svc-tienda/Dockerfile
-    environment:
+    environment: &svc-tienda-env
       <<: [*django-env, *postgres-env, *eventos-env]
       POSTGRES_DB: tienda_db
       POSTGRES_USER: tienda
@@ -156,12 +156,28 @@ services:
     secrets:
       - source: jwt_publica
         target: jwt_publica.pem
-    volumes:
-      - ./svc-tienda:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     ports:
       - "127.0.0.1:8002:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [agroia]
+
+  # Relevo del outbox de svc-tienda (BK-68): publica en Redis los eventos de pedidos que
+  # quedaron guardados en su base. svc-usuarios lleva el suyo dentro de svc-usuarios-eventos.
+  svc-tienda-eventos:
+    build:
+      context: .
+      dockerfile: svc-tienda/Dockerfile
+    command: ["python", "manage.py", "publicar_outbox"]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment: *svc-tienda-env
+    secrets:
+      - source: jwt_publica
+        target: jwt_publica.pem
     depends_on:
       postgres:
         condition: service_healthy
@@ -185,10 +201,6 @@ services:
     secrets:
       - source: jwt_publica
         target: jwt_publica.pem
-    volumes:
-      - ./svc-contenido:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     ports:
       - "127.0.0.1:8003:8000"
     depends_on:
@@ -196,6 +208,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Fotos de diagnóstico e imágenes procesadas (default_storage): svc-contenido las guarda y
+    # las sirve, y svc-contenido-eventos guarda las procesadas; las dos necesitan la misma
+    # carpeta. El volumen hereda el dueño (agroia) de /app/media de la imagen. En la Entrega 5
+    # pasa a Cloud Storage.
+    volumes:
+      - contenido_media:/app/media
     networks: [agroia]
 
   # Consumidor de eventos de svc-contenido: misma imagen y código, otro comando. Lee los
@@ -218,15 +236,17 @@ services:
     secrets:
       - source: jwt_publica
         target: jwt_publica.pem
-    volumes:
-      - ./svc-contenido:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     depends_on:
       mongo:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Fotos de diagnóstico e imágenes procesadas (default_storage): svc-contenido las guarda y
+    # las sirve, y svc-contenido-eventos guarda las procesadas; las dos necesitan la misma
+    # carpeta. El volumen hereda el dueño (agroia) de /app/media de la imagen. En la Entrega 5
+    # pasa a Cloud Storage.
+    volumes:
+      - contenido_media:/app/media
     networks: [agroia]
 
   svc-ia:
@@ -241,17 +261,14 @@ services:
       # svc-ia no llama al LLM: traduce el contrato y llama al contenedor agente.
       URL_AGENTE: ${URL_AGENTE:-http://agente:8000}
       AGENTE_TIMEOUT: ${AGENTE_TIMEOUT:-45}
+      # Modelo de visión (.onnx con su .json al lado), relativo a /app.
+      IA_MODELO_VISION: ${IA_MODELO_VISION:-modelos/vision-v1.onnx}
+      IA_FONDO_MODELO: ${IA_FONDO_MODELO:-u2netp}
+      IA_VISION_CONFIANZA_MINIMA: ${IA_VISION_CONFIANZA_MINIMA:-0}
       <<: *eventos-env
-      # En Windows los cambios de archivos montados no generan eventos dentro del
-      # contenedor; uvicorn --reload necesita revisar por sondeo.
-      WATCHFILES_FORCE_POLLING: "true"
     secrets:
       - source: jwt_publica
         target: jwt_publica.pem
-    volumes:
-      - ./svc-ia:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     ports:
       - "127.0.0.1:8004:8000"
     networks: [agroia]
@@ -279,14 +296,13 @@ services:
       IA_WORKER_HILOS: ${IA_WORKER_HILOS:-2}
       # Solo en desarrollo (exige DEBUG=True): resultados de diagnóstico de prueba.
       IA_CLASIFICADOR_PRUEBA: ${IA_CLASIFICADOR_PRUEBA:-False}
+      IA_MODELO_VISION: ${IA_MODELO_VISION:-modelos/vision-v1.onnx}
+      IA_FONDO_MODELO: ${IA_FONDO_MODELO:-u2netp}
+      IA_VISION_CONFIANZA_MINIMA: ${IA_VISION_CONFIANZA_MINIMA:-0}
       <<: *eventos-env
     secrets:
       - source: jwt_publica
         target: jwt_publica.pem
-    volumes:
-      - ./svc-ia:/app
-      - ./comun:/comun
-      - ./ruff.toml:/ruff.toml:ro
     depends_on:
       redis:
         condition: service_healthy
@@ -427,6 +443,7 @@ secrets:
 
 volumes:
   postgres_datos:
+  contenido_media:
   mongo_datos:
   agente_db_datos:
   modelos_hf:

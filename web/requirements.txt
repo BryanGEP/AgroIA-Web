@@ -13,3 +13,9 @@ django-htmx==1.29.0
 httpx==0.28.1
 # CORS solo para el proxy /api/ (orígenes en CORS_ALLOWED_ORIGINS).
 django-cors-headers==4.9.0
+
+# Servidor de producción (BK-05). En desarrollo corre runserver.
+gunicorn==23.0.0
+
+# Sirve los estáticos (CSS, JS) desde staticfiles/ sin runserver (BK-05).
+whitenoise==6.9.0

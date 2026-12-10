@@ -59,4 +59,42 @@ def enviar_correo_solicitado(sobre: Sobre) -> None:
         pass  # otro consumidor lo registró al mismo tiempo
 
 
-MANEJADORES = {"correo_solicitado": enviar_correo_solicitado}
+def enviar_correo_pedido_estado(sobre):
+    if CorreoEnviado.objects.filter(evento_id=sobre.id).exists():
+        return
+
+    datos = sobre.datos
+    usuario = Usuario.objects.filter(pk=datos["usuario_id"]).first()
+
+    if usuario is None:
+        return
+
+    # 1. Llamamos a la función de correos.py pasándole los datos de la plantilla
+    correos.enviar_correo(
+        destinatario=usuario.email,
+        asunto=f"Actualización de tu pedido #{datos['pedido_id']}",
+        plantilla="estado_pedido",  # Esto buscará emails/estado_pedido.txt y .html
+        contexto={
+            "nombre": usuario.nombre,
+            "pedido_id": datos["pedido_id"],
+            "estado_nuevo": datos["estado_nuevo"],
+        },
+    )
+
+    # 2. Guardar la idempotencia
+    try:
+        with transaction.atomic():
+            CorreoEnviado.objects.create(
+                evento_id=sobre.id, usuario=usuario, tipo_correo="estado_pedido"
+            )
+    except IntegrityError:
+        pass
+
+
+# Aseguramos que el consumidor escuche tanto los correos como la tienda
+STREAMS = ["agroia:eventos:correos", "agroia:eventos:tienda"]
+
+MANEJADORES = {
+    "correo_solicitado": enviar_correo_solicitado,  # (La función que ya existía)
+    "pedido_estado_cambiado": enviar_correo_pedido_estado,  # ¡La nueva!
+}

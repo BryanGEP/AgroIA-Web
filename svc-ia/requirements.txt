@@ -15,3 +15,13 @@ python-multipart==0.0.32
 # Validación del JWT RS256 (svc-ia no usa comun). Mismas versiones que comun.
 PyJWT==2.15.1
 cryptography==50.0.2
+
+# Modelo de visión (modelos/vision-v1.onnx) en CPU, sin TensorFlow. Mismas versiones con
+# las que se convirtió y evaluó (svc-ia/entrenamiento/requirements-conversion.txt).
+onnxruntime==1.23.2
+# Arreglos de la imagen preprocesada y de la salida del modelo.
+numpy==2.1.3
+# Abrir, girar (EXIF) y redimensionar la foto igual que en el entrenamiento.
+# 13.0.0 corrige las vulnerabilidades de 11.3.0 (BK-43); es la misma versión de
+# svc-tienda y svc-contenido. Solo se usan Image.open, exif_transpose, convert y resize.
+Pillow==13.0.0

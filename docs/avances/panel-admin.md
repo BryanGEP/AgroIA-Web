@@ -258,5 +258,5 @@ Rama `feat/panel-admin` desde `develop` (05873fa). Los commits los hace el equip
 ## Pendientes y siguiente paso
 
 - Reprocesar y descartar fallidos desde el panel (hoy, comandos), si el equipo lo decide, con confirmación y registro en la bitácora.
-- Que la línea de tiempo del pedido se refresque sola después de un cambio de estado: hoy el evento llega por Redis y aparece al recargar.
+- ~~Que la línea de tiempo del pedido se refresque sola después de un cambio de estado.~~ Hecho el 4 de diciembre de 2026 (BK-66): después del cambio se vuelve a pedir con HTMX al segundo, a los 3 y a los 6, y se detiene en cuanto llega el evento.
 - Productos relacionados y otras métricas de ventas (por categoría o por producto) necesitarían nuevos endpoints de resumen.

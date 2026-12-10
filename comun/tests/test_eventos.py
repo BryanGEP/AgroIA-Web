@@ -505,3 +505,40 @@ def test_el_nucleo_no_importa_django():
     )
     resultado = subprocess.run([sys.executable, "-c", codigo], capture_output=True, text=True)
     assert resultado.returncode == 0, resultado.stderr
+
+
+# --- diagnostico_generado: quitar el fondo (campos opcionales, versión 1) ------------------------
+
+BASE_DIAGNOSTICO = {
+    "solicitud_id": str(uuid.uuid4()),
+    "diagnostico_id": "6adad34bdf98ab47ebafa190",
+    "usuario_id": USUARIO,
+    "modelo_version": "aguacate-vgg16-v1",
+}
+
+
+def test_diagnostico_generado_acepta_el_formato_de_antes():
+    obtener_tipo("diagnostico_generado").validar_datos(
+        {**BASE_DIAGNOSTICO, "clase": "sano", "confianza": 0.9,
+         "probabilidades": {"sano": 0.9, "rona": 0.05, "antracnosis": 0.05}}
+    )  # fmt: skip
+
+
+def test_diagnostico_generado_no_concluyente_sin_clase():
+    tipo = obtener_tipo("diagnostico_generado")
+    assert tipo.version == 1
+    tipo.validar_datos(
+        {**BASE_DIAGNOSTICO, "concluyente": False, "motivo": "sin_objeto",
+         "preprocesamiento": "fondo-u2netp-v1", "imagen_procesada": False}
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "cambio",
+    [{"motivo": "otro"}, {"concluyente": "no"}, {"imagen_procesada": b"\xff\xd8"}],
+)
+def test_diagnostico_generado_rechaza_campos_nuevos_invalidos(cambio):
+    with pytest.raises(ErrorEvento):
+        obtener_tipo("diagnostico_generado").validar_datos(
+            {**BASE_DIAGNOSTICO, "concluyente": False, **cambio}
+        )

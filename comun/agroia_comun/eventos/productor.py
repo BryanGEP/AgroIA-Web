@@ -7,7 +7,8 @@
 - Si Redis no responde, **no** lanza: registra `evento_no_publicado` con el sobre (sin los
   campos no registrables) y devuelve None. La operación de negocio ya se confirmó y no se
   debe romper por el bróker. El riesgo (el evento se pierde) y la mejora pendiente
-  (outbox) están en docs/eventos.md.
+  (outbox) están en docs/eventos.md. Los servicios Django con outbox (BK-68) no pierden el
+  evento: queda guardado y el relevo lo publica después.
 - En los servicios Django se publica después del commit: ver `agroia_comun.eventos.en_django`.
 """
 
@@ -58,17 +59,22 @@ def publicar(
 
 
 def publicar_sobre(
-    sobre: Sobre, *, cliente: redis.Redis | None = None, suceso: str = "evento_publicado"
+    sobre: Sobre,
+    *,
+    cliente: redis.Redis | None = None,
+    suceso: str = "evento_publicado",
+    suceso_fallo: str = "evento_no_publicado",
 ) -> Sobre | None:
-    """Publica un sobre ya armado en el stream de su tipo, con su mismo id. Lo usa
-    también el reproceso de fallidos."""
+    """Publica un sobre ya armado en el stream de su tipo, con su mismo id. Lo usan
+    también el reproceso de fallidos y el relevo del outbox (que, si Redis no responde,
+    reintenta: por eso registra su propio `suceso_fallo`)."""
     definicion = obtener_tipo(sobre.tipo)
     cliente = cliente or conexion.cliente()
     try:
         id_mensaje = _agregar(cliente, definicion.stream, sobre)
     except redis.RedisError as error:
         registrar(
-            "evento_no_publicado",
+            suceso_fallo,
             logging.ERROR,
             **sobre.para_log(),
             stream=definicion.stream,

@@ -16,3 +16,9 @@ docs
 **/*.egg-info
 **/media
 **/staticfiles
+# El CSS compilado se genera dentro de la imagen; una copia local vieja no debe entrar.
+web/static/css/agroia.css
+# Conversión del modelo de visión: el .keras (160 MB), las fotos y TensorFlow no van en la
+# imagen de svc-ia; esta solo necesita svc-ia/modelos/vision-v1.onnx.
+svc-ia/entrenamiento
+svc-ia/modelos/*-fp32.onnx

@@ -39,7 +39,8 @@ def registrar_usuario(
 
     Al confirmar publica `usuario_registrado` (solo el id y el rol: ni correo ni nombre) y
     `correo_solicitado` (el consumidor de correos envía la verificación). Si Redis no
-    responde, el registro no falla: queda `evento_no_publicado` en el log."""
+    responde, el registro no falla: queda `outbox_publicacion_fallida` en el log y el relevo
+    del outbox lo publica después."""
     with transaction.atomic():
         usuario = Usuario.objects.create_user(
             email=email,
@@ -55,6 +56,30 @@ def registrar_usuario(
             {"usuario_id": str(usuario.id), "rol": usuario.rol},
             correlacion_id,
         )
+    return usuario
+
+
+def debe_aceptar_privacidad(usuario: Usuario) -> bool:
+    """True si la versión del aviso que aceptó no es la vigente (VERSION_AVISO_PRIVACIDAD).
+    Los usuarios de antes del cambio de versión, o sin versión, deben aceptarla."""
+    return usuario.version_privacidad != settings.VERSION_AVISO_PRIVACIDAD
+
+
+def aceptar_privacidad(request, usuario: Usuario) -> Usuario:
+    """Guarda la versión vigente del aviso y la fecha de aceptación. Idempotente: si ya
+    tiene la vigente no cambia nada (conserva la fecha de la primera aceptación)."""
+    vigente = settings.VERSION_AVISO_PRIVACIDAD
+    with transaction.atomic():
+        usuario = Usuario.objects.select_for_update().get(pk=usuario.pk)
+        if usuario.version_privacidad == vigente:
+            return usuario
+        anterior = usuario.version_privacidad
+        usuario.version_privacidad = vigente
+        usuario.acepto_privacidad_en = timezone.now()
+        usuario.save(update_fields=["version_privacidad", "acepto_privacidad_en"])
+    registrar_evento(
+        "privacidad_aceptada", request, version=vigente, version_anterior=anterior or None
+    )
     return usuario
 
 

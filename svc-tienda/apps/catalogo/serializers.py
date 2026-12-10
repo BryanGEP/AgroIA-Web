@@ -1,8 +1,10 @@
 import json
 
+from django.db import models
 from drf_spectacular.utils import OpenApiExample, extend_schema_serializer
 from rest_framework import serializers
 
+from apps.catalogo.imagenes import ImagenField
 from apps.catalogo.models import Categoria, Producto
 
 
@@ -99,6 +101,10 @@ class CategoriaSerializer(serializers.ModelSerializer):
     ]
 )
 class ProductoSerializer(serializers.ModelSerializer):
+    serializer_field_mapping = {
+        **serializers.ModelSerializer.serializer_field_mapping,
+        models.ImageField: ImagenField,
+    }
     categoria = serializers.SlugRelatedField(
         slug_field="slug", queryset=Categoria.objects.all(), help_text="Slug de la categoría."
     )
@@ -147,3 +153,14 @@ class ProductoSerializer(serializers.ModelSerializer):
         if not isinstance(valor, dict):
             raise serializers.ValidationError("La ficha técnica debe ser un objeto JSON.")
         return valor
+
+
+class AgregarFavoritoSerializer(serializers.Serializer):
+    producto = serializers.SlugField(max_length=170, help_text="Slug del producto.")
+
+
+class FavoritoSerializer(serializers.Serializer):
+    """Un favorito se muestra como el producto que guarda (el mismo JSON que /productos/)."""
+
+    def to_representation(self, favorito):
+        return ProductoSerializer(favorito.producto, context=self.context).data

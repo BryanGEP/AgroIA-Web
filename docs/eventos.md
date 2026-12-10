@@ -110,13 +110,13 @@ Los dos de la IA se recortan **también por antigüedad**, porque llevan pregunt
 | `password_cambiada` | **2 (hecho)** | svc-usuarios → svc-contenido | `usuario_id`, `motivo` (`cambio` o `recuperacion`). Nunca la contraseña | Igual |
 | `sesiones_cerradas` | **2 (hecho)** | svc-usuarios → svc-contenido | `usuario_id` (por `logout-todo`) | Igual |
 | `correo_solicitado` | **2 (hecho)** | svc-usuarios → svc-usuarios (consumidor de correos), stream `correos` | `usuario_id`, `tipo_correo` (`verificacion`, `recuperacion` o `aviso_password`) | Reintenta el envío; si se agota, va a fallidos y se reprocesa (con un token nuevo). Ver «Correos en segundo plano» |
-| `pedido_creado` | **2 (hecho)** | svc-tienda → svc-contenido | `pedido_id`, `usuario_id`, `total` (texto decimal), `productos` (número de renglones), `unidades` (suma de cantidades), `metodo_pago`. Sin dirección ni nombres | El pedido ya existe; solo afecta la bitácora |
+| `pedido_creado` | **2 (hecho)** | svc-tienda → svc-contenido, svc-usuarios | `pedido_id`, `usuario_id`, `total` (texto decimal), `productos` (número de renglones), `unidades` (suma de cantidades), `metodo_pago`. Sin dirección ni nombres | El pedido ya existe; solo afecta la bitácora |
 | `pedido_estado_cambiado` | **2 (hecho)** | svc-tienda → svc-contenido | `pedido_id`, `usuario_id`, `estado_anterior`, `estado_nuevo`, `total`, `cambiado_por` (el cliente al pagar, el administrador en las demás) | Igual |
 | `ia_pregunta_solicitada` | **3 (hecho)** | svc-contenido → svc-ia, stream `ia-solicitudes` | `solicitud_id`, `usuario_id`, `conversacion_id`, `pregunta`, `historial` (últimos 10 mensajes), `vence_en`. **`pregunta` e `historial` no registrables** | El worker reintenta (2 veces, 5 y 10 s); al agotarse publica `ia_respuesta_fallida` con `agente_no_disponible` y el chat ofrece «Reintentar» |
 | `ia_respuesta_generada` | **3 (hecho)** | svc-ia → svc-contenido, stream `ia-resultados` | `solicitud_id`, `usuario_id`, `conversacion_id`, `respuesta`, `fuentes`. **`respuesta` no registrable** | svc-contenido reintenta guardarla (política general); si se agota, va a fallidos |
 | `ia_respuesta_fallida` | **3 (hecho)** | svc-ia → svc-contenido | `solicitud_id`, `usuario_id`, `conversacion_id`, `codigo` (`agente_no_disponible`, `pregunta_invalida`, `vencida` o `servicio_no_disponible`) | La solicitud queda `fallido` con su código |
 | `diagnostico_solicitado` | **3 (hecho)** | svc-contenido → svc-ia | `solicitud_id`, `diagnostico_id`, `usuario_id`, `vence_en`. **Nunca la imagen:** va en una copia temporal en Redis (ver «IA asíncrona») | Igual que la pregunta; al agotarse, `diagnostico_fallido` con `clasificador_fallo` |
-| `diagnostico_generado` | **3 (hecho)** | svc-ia → svc-contenido | `solicitud_id`, `diagnostico_id`, `usuario_id`, `clase` (`sano`, `rona` o `antracnosis`), `confianza`, `probabilidades`, `modelo_version` | svc-contenido reintenta guardarlo; si se agota, va a fallidos |
+| `diagnostico_generado` | **3 (hecho)** | svc-ia → svc-contenido | `solicitud_id`, `diagnostico_id`, `usuario_id`, `modelo_version`; opcionales (versión 1, compatibles con los de antes): `clase` (`sano`, `rona` o `antracnosis`), `confianza`, `probabilidades` (los tres faltan si no es concluyente), `concluyente` (booleano; sin él, true), `motivo` (`sin_objeto`, `fondo_fallo`, `sin_modelo_fondo` o `confianza_baja`), `preprocesamiento` (`fondo-u2netp-v1`) e `imagen_procesada` (booleano: el worker dejó la imagen procesada en Redis). La imagen nunca va en el evento | svc-contenido reintenta guardarlo; si se agota, va a fallidos |
 | `diagnostico_fallido` | **3 (hecho)** | svc-ia → svc-contenido | `solicitud_id`, `diagnostico_id`, `usuario_id`, `codigo` (`modelo_no_disponible`, `imagen_no_disponible`, `imagen_invalida`, `clasificador_fallo`, `vencida` o `servicio_no_disponible`) | El diagnóstico queda `fallido` y se borra su foto |
 
 **Cada valor de texto que es una lista cerrada** (rol, estado, tipo de correo, método de pago, `via`, `motivo`, la clase y los códigos de la IA) se valida en el catálogo: un valor fuera de la lista no se publica.
@@ -244,13 +244,13 @@ Todo funciona: fase 1 (`usuario_registrado`), fase 2 (eventos de negocio y corre
 ### Diagnóstico por imagen
 
 1. **web → svc-contenido** `POST /api/v1/diagnosticos/solicitar/` con la foto (JPG o PNG, máx. 5 MB, firma comprobada). svc-contenido la guarda con `default_storage`, crea el diagnóstico `pendiente` y deja una **copia temporal de la foto en Redis**, `agroia:ia:imagen:<solicitud_id>`, que vence a los `IA_SOLICITUD_VENCE_SEGUNDOS`. Publica `diagnostico_solicitado` solo con ids y responde **202**.
-2. **svc-ia-worker** lee la copia, comprueba la firma y clasifica. Hoy no hay modelo: publica `diagnostico_fallido` con `modelo_no_disponible`. **Borra la copia en cuanto la procesa**, con resultado o con error.
-3. **svc-contenido-eventos** guarda el resultado, o marca `fallido` y **borra la foto guardada** (no tiene sentido conservarla sin diagnóstico).
+2. **svc-ia-worker** lee la copia, comprueba la firma, **le quita el fondo** con U²-Net (u2netp, `app/fondo.py`), la recorta al aguacate y la centra en un cuadro blanco, y clasifica con el modelo de visión (`aguacate-vgg16-v1`, cargado al arrancar). Si no encuentra un aguacate o no puede quitar el fondo, publica `diagnostico_generado` **no concluyente** (`concluyente: false`, `motivo`, sin clase): no es un error. Si es concluyente, antes de publicar deja la **imagen procesada** (JPEG de hasta 512 px) como otra copia temporal, `agroia:ia:imagen-procesada:<solicitud_id>`, que vence con la solicitud (al menos 60 s), y lo marca con `imagen_procesada: true`. Si falla, publica `diagnostico_fallido` con `modelo_no_disponible` (el modelo no está o su sha256 no coincide) o `clasificador_fallo` (la imagen no se puede leer, sin reintentar; o el modelo falla tras los reintentos). **Borra la copia de la foto en cuanto la procesa**, con resultado o con error.
+3. **svc-contenido-eventos** guarda el resultado (con la imagen procesada, que toma de Redis, guarda con `default_storage` junto a la foto y borra de Redis), o marca `fallido` y **borra la foto guardada** (no tiene sentido conservarla sin diagnóstico). Si la copia procesada ya venció, el diagnóstico queda sin ella.
 4. La pantalla consulta `GET /api/v1/diagnosticos/<id>/` con el mismo polling. El historial solo lista los diagnósticos `listo`.
 
 ¿Por qué una copia en Redis y no la ruta del archivo? svc-ia no comparte almacenamiento con svc-contenido (cada servicio es dueño de lo suyo) y en la Entrega 5 el almacenamiento pasa a Cloud Storage. La copia evita darle a svc-ia acceso al almacenamiento de svc-contenido.
 
-**Clasificador de prueba.** Para probar el flujo completo sin modelo: `IA_CLASIFICADOR_PRUEBA=1`, que **solo se acepta con `DEBUG=True`** (svc-ia no arranca si no). Reparte las probabilidades a partir del hash de la imagen, siempre igual para la misma foto, y marca `modelo_version: "prueba-no-es-un-modelo"`. svc-contenido devuelve `es_prueba: true` y la pantalla muestra «Resultado de prueba: no es un diagnóstico real». Nunca se presenta un resultado inventado como real.
+**Clasificador de prueba.** Para probar el flujo completo sin el modelo de visión: `IA_CLASIFICADOR_PRUEBA=1`, que **solo se acepta con `DEBUG=True`** (svc-ia no arranca si no). Reparte las probabilidades a partir del hash de la imagen, siempre igual para la misma foto, y marca `modelo_version: "prueba-no-es-un-modelo"`. svc-contenido devuelve `es_prueba: true` y la pantalla muestra «Resultado de prueba: no es un diagnóstico real». Nunca se presenta un resultado inventado como real.
 
 ### Endpoints síncronos de svc-ia
 
@@ -279,13 +279,28 @@ Lo que guarda Redis de la IA y cuánto dura:
 
 ## Publicar
 
-`publicar(tipo, datos, origen=…)` valida el tipo y los datos contra el catálogo (un error ahí **sí** se lanza: es de programación), arma el sobre y hace `XADD` con un timeout de 2 s. En los servicios Django se usa `publicar_al_confirmar()`, que publica con `transaction.on_commit`: si la transacción se revierte, no se publica nada.
+`publicar(tipo, datos, origen=…)` valida el tipo y los datos contra el catálogo (un error ahí **sí** se lanza: es de programación), arma el sobre y hace `XADD` con un timeout de 2 s. Si Redis no responde, no lanza: registra `evento_no_publicado` con el sobre (sin los campos no registrables) y devuelve `None`. Lo usan directamente svc-contenido y svc-ia, que publican solicitudes de IA y no eventos de negocio.
 
-**Si Redis no responde, publicar no rompe la operación:** el usuario ya quedó registrado (o el pedido creado), la respuesta no cambia y se registra `evento_no_publicado` con el sobre completo (sin los campos no registrables), para poder republicarlo a mano.
+Los eventos de negocio de svc-usuarios y svc-tienda pasan por el **outbox** (siguiente sección) con `publicar_al_confirmar()`.
 
-**Riesgo aceptado:** el evento se pierde si Redis está caído al publicar, o si el proceso muere justo después del commit y antes del `XADD`. Solo queda la línea del log.
+## Outbox
 
-**Mejora pendiente, el patrón *outbox*:** cada servicio Django guardaría el evento en una tabla propia dentro de la misma transacción de la operación, y un proceso aparte lo publicaría a Redis con reintentos hasta lograrlo. Así ningún evento se pierde. Cuesta una migración por servicio productor y un proceso más; se deja para cuando un evento perdido tenga consecuencias de negocio (hoy solo afectan la bitácora).
+Antes, si Redis estaba caído al publicar, o si el proceso moría entre el commit y el `XADD`, el evento se perdía y solo quedaba una línea de log. Desde BK-68 los servicios Django que producen eventos de negocio (svc-usuarios y svc-tienda) usan el patrón *outbox*:
+
+1. `publicar_al_confirmar(tipo, datos)` valida el evento y lo **guarda en la tabla `outbox_evento` de la base del servicio, dentro de la misma transacción** que la operación de negocio (el pedido, el registro). Si la transacción se revierte, el evento tampoco existe.
+2. Al confirmar (`transaction.on_commit`) se intenta publicar enseguida. Es el camino normal y no añade espera perceptible.
+3. Si Redis no responde, o el proceso muere antes del `XADD`, la fila queda con `publicado_en` nulo. El **relevo** la publica en cuanto Redis vuelve: cada 2 s toma hasta 100 pendientes (los más viejos primero) y, si Redis sigue caído, espera cada vez más (hasta 30 s).
+4. Publicada la fila, se marca `publicado_en`; las filas publicadas se borran a las 24 h (llevan los datos del evento).
+
+**Dónde corre el relevo:** en svc-usuarios, dentro de `svc-usuarios-eventos` (un hilo junto al consumidor de correos); en svc-tienda, en su propio contenedor `svc-tienda-eventos` (`python manage.py publicar_outbox`). svc-contenido y svc-ia no usan outbox. Con varias réplicas del relevo no hay publicaciones dobles simultáneas: cada fila se toma con `SELECT … FOR UPDATE SKIP LOCKED`.
+
+**Garantía: al menos una vez.** Si el `XADD` sale bien y el proceso muere antes de marcar la fila, el evento se publica otra vez con el **mismo id de sobre**. Los consumidores ya descartan duplicados por ese id (`evento_duplicado`), así que el efecto es el mismo. El orden entre eventos tampoco está garantizado cuando uno de ellos se retrasa por una caída de Redis.
+
+**Qué se ve en el log:** `outbox_publicacion_fallida` (Redis no respondió; el evento sigue pendiente, **no** se perdió), `outbox_publicacion_inmediata_fallida` (falló algo más, por ejemplo la base; también lo recoge el relevo), `outbox_evento_invalido` (el tipo no existe en el catálogo del servicio; no se reintenta solo, hay que revisarlo), `outbox_relevo_iniciado`, `outbox_relevo_error`, `outbox_relevo_detenido` y `outbox_limpiado`.
+
+**Cómo revisar pendientes:** `docker compose exec svc-tienda python manage.py shell -c "from agroia_comun.outbox.models import EventoPendiente as E; print(E.objects.filter(publicado_en__isnull=True).count())"`. Para vaciar a mano: `python manage.py publicar_outbox --una-vez`.
+
+**Qué sigue sin cubrir:** si el proceso muere y nadie levanta el relevo (contenedor detenido), los eventos esperan en la tabla hasta que vuelva; no se pierden. Los eventos de svc-contenido y svc-ia (solicitudes de IA) no pasan por outbox: tienen su propio ciclo de reintentos y vencimiento.
 
 ## Consumir
 
@@ -324,7 +339,7 @@ La misma revisión de pendientes **recupera lo que dejó a medias un consumidor 
 
 ## Log de eventos
 
-Cada servicio escribe una línea JSON por suceso en el logger `eventos`: `evento_publicado`, `evento_no_publicado`, `evento_procesado`, `evento_duplicado`, `evento_ignorado`, `evento_reintentado`, `evento_fallido`, `evento_reprocesado`, `evento_ocupado`, `al_agotar_fallo`, `consumidor_iniciado`, `consumidor_deteniendo`, `consumidor_detenido`, `consumidor_sin_redis` y `consumidor_viejo_borrado`. La IA suma `worker_iniciado`, `ia_sin_reintento`, `respuesta_tardia`, `respuesta_no_cabe` y `solicitud_no_coincide`, siempre con ids y nunca con el texto. Llevan el id, el tipo, el origen, la correlación, el grupo, el intento y el motivo del error (recortado a 300 caracteres), **nunca los datos** (salvo `evento_no_publicado`, sin los no registrables). `evento_procesado`, `evento_reintentado` y `evento_ocupado` traen además quién lo atendió (`consumidor`, que en el worker de IA termina en el número de hilo), cuándo empezó (`inicio`, con milisegundos), cuánto tardó el manejador (`duracion_ms`) y cuántas veces lo entregó Redis (`entregas`, de `XPENDING`). Si cada `entregas` es igual a su `intento`, ningún mensaje se reclamó mientras otro lo procesaba. `fallidos_descartados` registra cuántos se borraron y sus ids.
+Cada servicio escribe una línea JSON por suceso en el logger `eventos`: `evento_publicado`, `evento_no_publicado`, `outbox_publicacion_fallida`, `outbox_relevo_error`, `evento_procesado`, `evento_duplicado`, `evento_ignorado`, `evento_reintentado`, `evento_fallido`, `evento_reprocesado`, `evento_ocupado`, `al_agotar_fallo`, `consumidor_iniciado`, `consumidor_deteniendo`, `consumidor_detenido`, `consumidor_sin_redis` y `consumidor_viejo_borrado`. La IA suma `worker_iniciado`, `ia_sin_reintento`, `respuesta_tardia`, `respuesta_no_cabe` y `solicitud_no_coincide`, siempre con ids y nunca con el texto. Llevan el id, el tipo, el origen, la correlación, el grupo, el intento y el motivo del error (recortado a 300 caracteres), **nunca los datos** (salvo `evento_no_publicado`, sin los no registrables). `evento_procesado`, `evento_reintentado` y `evento_ocupado` traen además quién lo atendió (`consumidor`, que en el worker de IA termina en el número de hilo), cuándo empezó (`inicio`, con milisegundos), cuánto tardó el manejador (`duracion_ms`) y cuántas veces lo entregó Redis (`entregas`, de `XPENDING`). Si cada `entregas` es igual a su `intento`, ningún mensaje se reclamó mientras otro lo procesaba. `fallidos_descartados` registra cuántos se borraron y sus ids.
 
 ## Infraestructura
 
@@ -371,7 +386,6 @@ Los comandos funcionan en cualquier contenedor que tenga `comun`, también en sv
 ## Pendientes
 
 - **Pantalla de bitácora en el panel de administración (opcional, fase 4):** hoy se consulta solo por la API.
-- **El *outbox*** (ver «Publicar»), si un evento perdido llega a tener consecuencias.
 - **El límite de tokens del agente** sigue siendo de toda la aplicación: el límite por usuario evita que uno solo lo agote, pero con muchos usuarios a la vez la espera crece. Se resuelve con una llave de pago.
 
 ### Resuelto en la fase 3

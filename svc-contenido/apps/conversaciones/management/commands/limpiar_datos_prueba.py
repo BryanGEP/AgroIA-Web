@@ -63,13 +63,14 @@ class Command(BaseCommand):
 
         coleccion = mongo.coleccion(diagnosticos.COLECCION)
         n_diagnosticos = n_fotos = 0
-        for diagnostico in coleccion.find(de_ellos, {"imagen": 1}):
+        for diagnostico in coleccion.find(de_ellos, {"imagen": 1, "imagen_procesada": 1}):
             # Primero el documento: si falla, la foto sigue teniendo dueño.
             coleccion.delete_one({"_id": diagnostico["_id"]})
             n_diagnosticos += 1
-            if diagnostico.get("imagen") and default_storage.exists(diagnostico["imagen"]):
-                default_storage.delete(diagnostico["imagen"])
-                n_fotos += 1
+            for campo in ("imagen", "imagen_procesada"):  # la foto y la que analizó el modelo
+                if diagnostico.get(campo) and default_storage.exists(diagnostico[campo]):
+                    default_storage.delete(diagnostico[campo])
+                    n_fotos += 1
 
         n_eventos = (
             mongo.coleccion(bitacora.COLECCION)

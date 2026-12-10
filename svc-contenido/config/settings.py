@@ -5,6 +5,7 @@ Docker las pasa docker-compose.yml; en pytest, config/settings_pruebas.py comple
 las que falten.
 """
 
+import mimetypes
 import os
 from pathlib import Path
 
@@ -12,6 +13,8 @@ from django.core.exceptions import ImproperlyConfigured
 
 from agroia_comun.configuracion import (
     ISSUER_POR_DEFECTO,
+    configurar_almacenamiento,
+    configurar_https,
     configurar_jwt,
     configurar_logging,
     leer_llave_publica,
@@ -65,6 +68,9 @@ DEBUG = booleano("DJANGO_DEBUG", False)
 # Con DEBUG=False no arranca con la clave de .env.example ni con una débil.
 validar_secret_key(SECRET_KEY, DEBUG)
 ALLOWED_HOSTS = lista("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+# HTTPS detrás de Cloud Run (BK-06): cookies seguras con DEBUG=False y, por variables de
+# entorno, SECURE_SSL_REDIRECT, SECURE_PROXY_SSL_HEADER y HSTS (ver .env.example).
+globals().update(configurar_https(DEBUG))
 
 # Autenticación: True por defecto. Solo el .env local puede ponerla en False, y solo
 # con DEBUG=True. Con False se apagan las revisiones de rol, pero los endpoints siguen
@@ -130,13 +136,15 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# python:3.12-slim no trae /etc/mime.types y Python 3.12 no conoce .webp: sin esto los
+# archivos .webp salen como application/octet-stream y el gateway (que solo reenvía image/*)
+# responde 404.
+mimetypes.add_type("image/webp", ".webp")
 
 # Archivos siempre con default_storage: en la Entrega 5 se pasa a Cloud Storage
 # cambiando solo esta configuración.
-STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
-}
+# Disco local por omisión; Cloud Storage con ALMACENAMIENTO=gcs y GCS_BUCKET (Cloud Run).
+STORAGES = configurar_almacenamiento(prefijo="contenido")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

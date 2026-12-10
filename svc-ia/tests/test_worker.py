@@ -16,7 +16,8 @@ from agroia_comun.eventos.consumidor import Ocupado
 from app import worker
 from app.agente import ClienteAgente
 from app.config import Settings, settings, validar
-from app.vision import ClasificadorDePrueba
+from app.vision import ClasificadorDePrueba, ImagenIlegible, ResultadoClasificacion
+from tests.imagenes import foto
 
 PREGUNTA = "¿Qué hago con las manchas negras en mis aguacates de Ziracuaretiro?"
 RESPUESTA = "Parece antracnosis: aplica un fungicida cúprico cada 21 días."
@@ -321,6 +322,52 @@ def test_con_el_clasificador_de_prueba_publica_un_resultado_marcado(redis, monke
     assert datos["confianza"] == datos["probabilidades"][datos["clase"]]
 
 
+class ClasificadorQueNoLee:
+    modelo_version = "aguacate-prueba-v1"
+
+    def __init__(self):
+        self.llamadas = 0
+
+    def clasificar(self, imagen: bytes) -> ResultadoClasificacion:
+        self.llamadas += 1
+        raise ImagenIlegible("No se pudo leer la imagen.")
+
+
+def test_una_imagen_que_no_se_lee_publica_clasificador_fallo_sin_reintentar(redis, monkeypatch):
+    # Desde que se quita el fondo, la foto se abre antes de llegar al clasificador: una que
+    # no se lee se rechaza ahí y el clasificador no se llama.
+    clasificador = ClasificadorQueNoLee()
+    monkeypatch.setattr(worker, "obtener_clasificador", lambda: clasificador)
+    sobre = diagnostico(redis)
+
+    worker.diagnosticar(sobre)  # no lanza: la librería no reintenta
+
+    [resultado] = resultados(redis)
+    assert resultado["tipo"] == "diagnostico_fallido"
+    assert resultado["datos"]["codigo"] == "clasificador_fallo"
+    assert clasificador.llamadas == 0
+    solicitud_id = sobre.datos["solicitud_id"]
+    assert conexion.cliente_binario().get(worker.llave_de_imagen(solicitud_id)) is None
+    worker.diagnosticar(sobre)  # la misma solicitud otra vez: ya está hecha
+    assert len(resultados(redis)) == 1
+
+
+def test_un_fallo_del_modelo_se_reintenta(redis, monkeypatch):
+    class ClasificadorQueFalla:
+        modelo_version = "aguacate-prueba-v1"
+
+        def clasificar_imagen(self, imagen):
+            raise RuntimeError("Salida inesperada del modelo")
+
+    monkeypatch.setattr(worker, "obtener_clasificador", ClasificadorQueFalla)
+    sobre = diagnostico(redis, imagen=foto())
+
+    with pytest.raises(RuntimeError):
+        worker.diagnosticar(sobre)
+    assert resultados(redis) == []  # al agotar los reintentos publica clasificador_fallo
+    assert redis.get(worker.llave_de_candado(sobre.datos["solicitud_id"])) is None
+
+
 def test_sin_la_copia_de_la_imagen_publica_imagen_no_disponible(redis):
     worker.diagnosticar(diagnostico(redis, imagen=None))
     assert resultados(redis)[0]["datos"]["codigo"] == "imagen_no_disponible"
@@ -364,3 +411,78 @@ def test_la_api_devuelve_la_correlacion_validada(cliente_http):
     )
     otra = cliente_http.get("/salud/", headers={"X-Correlacion-Id": "no-es-uuid"})
     assert uuid.UUID(otra.headers["X-Correlacion-Id"])
+
+
+# --- Quitar el fondo (app/fondo.py, simulado) ---------------------------------------------------
+
+
+class ClasificadorDeImagen:
+    """Clasifica la imagen ya procesada (app.diagnostico) con un resultado fijo."""
+
+    modelo_version = "aguacate-prueba-v1"
+
+    def clasificar_imagen(self, imagen) -> ResultadoClasificacion:
+        return ResultadoClasificacion("rona", 0.8, {"sano": 0.1, "rona": 0.8, "antracnosis": 0.1})
+
+
+def test_concluyente_publica_el_resultado_y_deja_la_imagen_procesada(redis, monkeypatch):
+    monkeypatch.setattr(worker, "obtener_clasificador", ClasificadorDeImagen)
+    sobre = diagnostico(redis, imagen=foto())
+    solicitud_id = sobre.datos["solicitud_id"]
+
+    worker.diagnosticar(sobre)
+
+    [resultado] = resultados(redis)
+    datos = resultado["datos"]
+    assert resultado["tipo"] == "diagnostico_generado"
+    assert datos["concluyente"] is True and datos["clase"] == "rona"
+    assert datos["preprocesamiento"] == "fondo-u2netp-v1"
+    assert datos["imagen_procesada"] is True
+    procesada = conexion.cliente_binario().get(worker.llave_de_imagen_procesada(solicitud_id))
+    assert procesada.startswith(b"\xff\xd8\xff")  # JPEG, para que svc-contenido la guarde
+    assert 0 < conexion.cliente_binario().ttl(worker.llave_de_imagen_procesada(solicitud_id)) <= 600
+    assert conexion.cliente_binario().get(worker.llave_de_imagen(solicitud_id)) is None
+
+
+def test_sin_objeto_publica_no_concluyente_sin_clase_ni_imagen(redis, monkeypatch, quitador_falso):
+    from PIL import Image
+
+    from app import diagnostico as modulo
+    from app import fondo
+    from tests.imagenes import blanca
+
+    vacio = fondo.QuitadorDeFondo(lambda imagen: Image.new("L", imagen.size, 255), "u2netp")
+    monkeypatch.setattr(modulo, "obtener_quitador", lambda: vacio)
+    monkeypatch.setattr(worker, "obtener_clasificador", ClasificadorDeImagen)
+    sobre = diagnostico(redis, imagen=blanca())
+
+    worker.diagnosticar(sobre)
+
+    [resultado] = resultados(redis)
+    datos = resultado["datos"]
+    assert resultado["tipo"] == "diagnostico_generado"  # no es un error
+    assert datos["concluyente"] is False and datos["motivo"] == "sin_objeto"
+    assert "clase" not in datos and datos["imagen_procesada"] is False
+    assert (
+        conexion.cliente_binario().get(
+            worker.llave_de_imagen_procesada(sobre.datos["solicitud_id"])
+        )
+        is None
+    )
+
+
+def test_si_quitar_el_fondo_falla_publica_no_concluyente(redis, monkeypatch):
+    from app import diagnostico as modulo
+    from app import fondo
+
+    def falla(imagen):
+        raise RuntimeError("sesión rota")
+
+    monkeypatch.setattr(modulo, "obtener_quitador", lambda: fondo.QuitadorDeFondo(falla, "u2netp"))
+    monkeypatch.setattr(worker, "obtener_clasificador", ClasificadorDeImagen)
+
+    worker.diagnosticar(diagnostico(redis, imagen=foto()))
+
+    [resultado] = resultados(redis)
+    assert resultado["datos"]["concluyente"] is False
+    assert resultado["datos"]["motivo"] == "fondo_fallo"
