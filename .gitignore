@@ -40,8 +40,14 @@ staticfiles/
 svc-ia/entrenamiento/original/
 svc-ia/entrenamiento/datos/
 svc-ia/entrenamiento/venv/
+svc-ia/entrenamiento/venv-fondo/
 # La conversión en float32 pasa de 25 MB; en git va solo vision-v1.onnx (ver svc-ia/entrenamiento/README.md)
 svc-ia/modelos/*-fp32.onnx
+# Modelos de U²-Net para quitar el fondo (u2net, u2netp, isnet-general-use): se descargan para
+# medirlos y en el build de svc-ia (U2NET_HOME), nunca van en git
+svc-ia/entrenamiento/modelos-fondo/
+svc-ia/modelos/u2net*.onnx
+svc-ia/modelos/isnet*.onnx
 
 # Sistema
 .DS_Store
