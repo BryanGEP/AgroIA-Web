@@ -34,6 +34,10 @@ os.environ["AGENTE_TIMEOUT"] = "45"
 os.environ["JWT_ISSUER"] = "agroia-usuarios"
 # Las pruebas nunca cargan el modelo real: las de app.vision usan una sesión falsa.
 os.environ["IA_MODELO_VISION"] = str(_RUTA.parent / "no-existe.onnx")
+# Ni el de quitar el fondo: no se descarga en el CI. Por omisión, `quitador_falso` (abajo).
+os.environ["U2NET_HOME"] = str(_RUTA.parent / "sin-u2net")
+os.environ["IA_FONDO_MODELO"] = "u2netp"
+os.environ["IA_VISION_CONFIANZA_MINIMA"] = "0"
 
 
 @pytest.fixture(autouse=True)
@@ -44,6 +48,22 @@ def _sin_modelo_cargado():
     olvidar_clasificador()
     yield
     olvidar_clasificador()
+
+
+@pytest.fixture(autouse=True)
+def quitador_falso(monkeypatch):
+    """Quitar el fondo sin el modelo de U²-Net: una máscara blanca (todo es objeto), así la foto
+    pasa entera al recorte. Las pruebas de app/fondo.py y las que necesitan otro caso inyectan
+    el suyo."""
+    from PIL import Image
+
+    from app import diagnostico, fondo
+
+    falso = fondo.QuitadorDeFondo(lambda imagen: Image.new("L", imagen.size, 255), "u2netp")
+    monkeypatch.setattr(diagnostico, "obtener_quitador", lambda: falso)
+    fondo.olvidar_quitador()
+    yield falso
+    fondo.olvidar_quitador()
 
 
 @pytest.fixture

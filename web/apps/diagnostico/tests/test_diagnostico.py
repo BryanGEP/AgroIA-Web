@@ -5,6 +5,7 @@ import base64
 import httpx
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 
 from tests.servicios_falsos import error
 
@@ -86,7 +87,9 @@ def test_sin_modelo_muestra_el_aviso_sin_errores_tecnicos(client, servicios, con
     assert "hx-trigger" not in html
 
 
+@override_settings(DIAGNOSTICO_SUGERIR_PRODUCTOS=True)
 def test_con_resultado_muestra_la_clase_y_sugiere_productos(client, servicios, con_sesion):
+    """Solo con DIAGNOSTICO_SUGERIR_PRODUCTOS (apagado mientras el modelo sea experimental)."""
     con_sesion()
     servicios.responder(
         "GET",
@@ -232,3 +235,86 @@ def test_muchos_analisis_seguidos_muestra_el_mensaje(client, servicios, con_sesi
 
     assert "Hiciste muchos análisis seguidos" in html
     assert "demasiados_intentos" not in html and "hx-trigger" not in html
+
+
+# --- Diagnóstico experimental: sin productos, imagen procesada y no concluyente ------------------
+
+
+def test_el_resultado_es_experimental_y_no_sugiere_productos(client, servicios, con_sesion):
+    con_sesion()
+    procesada = f"http://svc-contenido:8000/api/v1/diagnosticos/{ID}/imagen-procesada/"
+    datos = diagnostico(
+        "listo", **RESULTADO_DATOS, concluyente=True, imagen_procesada_url=procesada
+    )
+    servicios.responder("GET", "svc-contenido", RUTA_DIAG, httpx.Response(200, json=datos))
+
+    html = client.get(f"/diagnostico/{ID}/estado/", HTTP_HX_REQUEST="true").content.decode()
+
+    assert "Antracnosis" in html and ">Experimental</span>" in html
+    assert (
+        "Diagnóstico experimental y orientativo: el modelo todavía se equivoca con frecuencia en "
+        "fotos de campo. No sustituye la revisión de un profesional." in html
+    )
+    assert f'src="/diagnostico/{ID}/imagen-procesada/"' in html
+    assert "svc-contenido" not in html
+    assert "Productos que pueden ayudar" not in html
+    assert servicios.de("svc-tienda") == []  # ni siquiera se consultan
+
+
+def test_la_pantalla_dice_que_es_experimental(client, con_sesion):
+    con_sesion()
+
+    html = client.get("/diagnostico/").content.decode()
+
+    assert ">Experimental</span>" in html
+    assert "Diagnóstico experimental y orientativo" in html
+
+
+@pytest.mark.parametrize(
+    ("motivo", "texto"),
+    [
+        ("sin_objeto", "No encontramos un aguacate en la foto."),
+        ("fondo_fallo", "No pudimos separar la hoja o el fruto del fondo"),
+        ("sin_modelo_fondo", "No pudimos separar la hoja o el fruto del fondo"),
+    ],
+)
+def test_no_concluyente_pide_otra_foto_sin_clase(client, servicios, con_sesion, motivo, texto):
+    con_sesion()
+    servicios.responder("GET", "svc-contenido", RUTA_DIAG, httpx.Response(200, json=diagnostico(
+        "listo", concluyente=False, motivo=motivo, clase=None, confianza=None,
+        probabilidades=None, modelo_version="aguacate-vgg16-v1")))  # fmt: skip
+
+    html = client.get(f"/diagnostico/{ID}/estado/", HTTP_HX_REQUEST="true").content.decode()
+
+    assert "Sin resultado" in html and texto in html
+    assert "Analizar otra foto" in html and "Confianza" not in html
+    assert "<progress" not in html and "imagen-procesada" not in html
+
+
+def test_la_imagen_procesada_se_pide_a_svc_contenido_con_el_token(client, servicios, con_sesion):
+    tokens = con_sesion()
+    servicios.responder(
+        "GET",
+        "svc-contenido",
+        f"/api/v1/diagnosticos/{ID}/imagen-procesada/",
+        httpx.Response(200, content=PNG, headers={"Content-Type": "image/jpeg"}),
+    )
+
+    respuesta = client.get(f"/diagnostico/{ID}/imagen-procesada/")
+
+    assert respuesta.status_code == 200 and respuesta["Content-Type"] == "image/jpeg"
+    assert respuesta["Cache-Control"] == "private, max-age=3600"
+    (peticion,) = servicios.de("svc-contenido")
+    assert peticion.headers["authorization"] == f"Bearer {tokens['access']}"
+
+
+def test_la_imagen_procesada_de_otro_da_404_y_pide_sesion(client, servicios, con_sesion):
+    assert client.get(f"/diagnostico/{ID}/imagen-procesada/").status_code == 302
+    con_sesion()
+    servicios.responder(
+        "GET",
+        "svc-contenido",
+        f"/api/v1/diagnosticos/{ID}/imagen-procesada/",
+        error(404, "no_encontrado"),
+    )
+    assert client.get(f"/diagnostico/{ID}/imagen-procesada/").status_code == 404

@@ -142,8 +142,19 @@ def detalle(request: HttpRequest, diagnostico_id: str) -> HttpResponse:
 @login_requerido
 @require_GET
 def imagen(request: HttpRequest, diagnostico_id: str) -> HttpResponse:
+    return _imagen(request, diagnostico_id, procesada=False)
+
+
+@login_requerido
+@require_GET
+def imagen_procesada(request: HttpRequest, diagnostico_id: str) -> HttpResponse:
+    """La imagen que analizó el modelo: sin fondo, recortada y centrada en blanco."""
+    return _imagen(request, diagnostico_id, procesada=True)
+
+
+def _imagen(request: HttpRequest, diagnostico_id: str, procesada: bool) -> HttpResponse:
     try:
-        contenido, tipo = servicios.imagen(request, diagnostico_id)
+        contenido, tipo = servicios.imagen(request, diagnostico_id, procesada)
     except ErrorApi as error:
         raise Http404 from error
     if not tipo.startswith("image/"):

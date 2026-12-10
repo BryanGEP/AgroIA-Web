@@ -84,18 +84,32 @@ class Diagnostico(BaseModel):
                     "clase": "antracnosis",
                     "confianza": 0.91,
                     "probabilidades": {"sano": 0.03, "rona": 0.06, "antracnosis": 0.91},
-                    "modelo_version": "v1",
-                }
+                    "modelo_version": "aguacate-vgg16-v1",
+                    "concluyente": True,
+                    "preprocesamiento": "fondo-u2netp-v1",
+                },
+                {
+                    "id": "1b2c3d4e5f6a40718293a4b5c6d7e8f9",
+                    "estado": "listo",
+                    "modelo_version": "aguacate-vgg16-v1",
+                    "concluyente": False,
+                    "motivo": "sin_objeto",
+                    "preprocesamiento": "fondo-u2netp-v1",
+                },
             ]
         },
     )
 
     id: str
     estado: Literal["listo"]
-    clase: Literal["sano", "rona", "antracnosis"]
-    confianza: float = Field(ge=0, le=1)
-    probabilidades: dict[str, float]
+    # Sin clase cuando no es concluyente (no se encontró un aguacate o no se pudo quitar el fondo).
+    clase: Literal["sano", "rona", "antracnosis"] | None = None
+    confianza: float | None = Field(default=None, ge=0, le=1)
+    probabilidades: dict[str, float] | None = None
     modelo_version: str
+    concluyente: bool = True
+    motivo: Literal["sin_objeto", "fondo_fallo", "sin_modelo_fondo", "confianza_baja"] | None = None
+    preprocesamiento: str = "directo"
 
 
 class Solicitud(BaseModel):

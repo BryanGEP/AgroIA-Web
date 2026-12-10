@@ -39,6 +39,8 @@ from agroia_comun.eventos.consumidor import Ocupado, correr_en_hilos
 from agroia_comun.eventos.registro import registrar
 from app.agente import AgenteNoDisponible, ClienteAgente
 from app.config import settings, validar
+from app.diagnostico import a_jpeg
+from app.diagnostico import diagnosticar as diagnosticar_imagen
 from app.vision import ImagenIlegible, obtener_clasificador
 
 GRUPO = "svc-ia"
@@ -54,6 +56,17 @@ def llave_de_candado(solicitud_id: str) -> str:
 def llave_de_imagen(solicitud_id: str) -> str:
     """La misma que usa svc-contenido al solicitar el diagnóstico."""
     return f"agroia:ia:imagen:{solicitud_id}"
+
+
+def llave_de_imagen_procesada(solicitud_id: str) -> str:
+    """La imagen que analizó el modelo (sin fondo y recortada), para que svc-contenido la guarde
+    junto al diagnóstico y el usuario la vea. Copia temporal, como la de entrada."""
+    return f"agroia:ia:imagen-procesada:{solicitud_id}"
+
+
+def _segundos_restantes(sobre: Sobre) -> int:
+    restantes = datetime.fromisoformat(sobre.datos["vence_en"]) - datetime.now(UTC)
+    return max(60, int(restantes.total_seconds()))
 
 
 def _vencida(sobre: Sobre) -> bool:
@@ -167,7 +180,7 @@ def diagnosticar(sobre: Sobre) -> None:
         _fallido(sobre, "modelo_no_disponible")
         return
     try:
-        resultado = clasificador.clasificar(imagen)
+        resultado = diagnosticar_imagen(imagen, clasificador)
     except ImagenIlegible:
         # Reintentar no la arregla: se avisa al momento.
         registrar("diagnostico_imagen_ilegible", logging.WARNING, solicitud_id=solicitud_id,
@@ -177,16 +190,24 @@ def diagnosticar(sobre: Sobre) -> None:
     except Exception:
         _soltar(solicitud_id)
         raise
-    _publicar(
-        "diagnostico_generado",
-        {
-            **_base_diagnostico(sobre),
-            "clase": resultado.clase,
-            "confianza": resultado.confianza,
-            "probabilidades": resultado.probabilidades,
-            "modelo_version": clasificador.modelo_version,
-        },
-    )
+    datos = {
+        **_base_diagnostico(sobre),
+        **resultado.datos(),
+        "modelo_version": clasificador.modelo_version,
+        "imagen_procesada": False,
+    }
+    if resultado.imagen_procesada is not None:
+        # Antes de publicar: el consumidor de svc-contenido la busca al recibir el evento.
+        conexion.cliente_binario().set(
+            llave_de_imagen_procesada(solicitud_id),
+            a_jpeg(resultado.imagen_procesada),
+            ex=_segundos_restantes(sobre),
+        )
+        datos["imagen_procesada"] = True
+    if not resultado.concluyente:
+        registrar("diagnostico_no_concluyente", solicitud_id=solicitud_id,
+                  correlacion_id=sobre.correlacion_id, motivo=resultado.motivo)  # fmt: skip
+    _publicar("diagnostico_generado", datos)
     conexion.cliente_binario().delete(llave_de_imagen(solicitud_id))
     _terminar(solicitud_id)
 

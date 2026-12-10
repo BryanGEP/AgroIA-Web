@@ -1,0 +1,6 @@
+{% comment %} Etiqueta «Experimental» y aviso del diagnóstico por imagen (pantalla y resultado).
+   Parámetro opcional: solo_etiqueta. {% endcomment %}
+<span class="badge badge-outline border-aviso font-semibold text-aviso">Experimental</span>
+{% if not solo_etiqueta %}
+  <p class="rounded-box border-l-4 border-aviso bg-base-100 p-3 text-sm text-base-content" role="note">Diagnóstico experimental y orientativo: el modelo todavía se equivoca con frecuencia en fotos de campo. No sustituye la revisión de un profesional.</p>
+{% endif %}

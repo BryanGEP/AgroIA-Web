@@ -27,6 +27,7 @@ import redis
 from bson import ObjectId
 from bson.errors import InvalidId
 from django.conf import settings
+from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.http import Http404
 from pymongo import ASCENDING, DESCENDING
@@ -45,6 +46,12 @@ SOLO_LISTOS = {"$or": [{"estado": "listo"}, {"estado": {"$exists": False}}]}
 def llave_de_imagen(solicitud_id: str) -> str:
     """Copia temporal de la imagen para el worker de svc-ia (la lee y la borra)."""
     return f"agroia:ia:imagen:{solicitud_id}"
+
+
+def llave_de_imagen_procesada(solicitud_id: str) -> str:
+    """Copia temporal de la imagen que analizó el modelo (sin fondo y recortada), que deja el
+    worker de svc-ia antes de publicar diagnostico_generado. La misma llave que en svc-ia."""
+    return f"agroia:ia:imagen-procesada:{solicitud_id}"
 
 
 def _coleccion():
@@ -85,9 +92,10 @@ def consulta(usuario_id: uuid.UUID | str, es_admin: bool) -> ConsultaMongo:
     return ConsultaMongo(_coleccion(), filtro, [("creado_en", DESCENDING), ("_id", DESCENDING)])
 
 
-def abrir_imagen(diagnostico: dict):
-    """El archivo de la foto y su tipo. 404 si ya no existe en el almacenamiento."""
-    nombre = diagnostico.get("imagen")
+def abrir_imagen(diagnostico: dict, campo: str = "imagen"):
+    """El archivo de la foto (`imagen`) o de la imagen procesada (`imagen_procesada`) y su tipo.
+    404 si no hay o ya no existe en el almacenamiento."""
+    nombre = diagnostico.get(campo)
     if not nombre or not default_storage.exists(nombre):
         raise Http404
     tipo = mimetypes.guess_type(nombre)[0] or "application/octet-stream"
@@ -115,13 +123,23 @@ def _fallar(diagnostico_id, solicitud_id: str, codigo: str) -> bool:
     pendiente."""
     anterior = _coleccion().find_one_and_update(
         {"_id": diagnostico_id, "solicitud.id": solicitud_id, "estado": "pendiente"},
-        {"$set": {"estado": "fallido", "codigo": codigo}, "$unset": {"imagen": ""}},
+        {
+            "$set": {"estado": "fallido", "codigo": codigo},
+            "$unset": {"imagen": "", "imagen_procesada": ""},
+        },
     )
     if anterior is None:
         return False
-    if anterior.get("imagen"):
-        default_storage.delete(anterior["imagen"])
+    borrar_archivos(anterior)
     return True
+
+
+def borrar_archivos(diagnostico: dict) -> None:
+    """La foto y la imagen procesada de un diagnóstico, si existen."""
+    for campo in ("imagen", "imagen_procesada"):
+        nombre = diagnostico.get(campo)
+        if nombre and default_storage.exists(nombre):
+            default_storage.delete(nombre)
 
 
 def vencer_si_toca(diagnostico: dict) -> dict:
@@ -134,6 +152,7 @@ def vencer_si_toca(diagnostico: dict) -> dict:
     ):
         diagnostico.update(estado="fallido", codigo="vencida")
         diagnostico.pop("imagen", None)
+        diagnostico.pop("imagen_procesada", None)
     return diagnostico
 
 
@@ -210,8 +229,23 @@ def _registrar(suceso: str, sobre: Sobre, nivel=logging.INFO, **extra) -> None:
     )
 
 
+def _guardar_imagen_procesada(diagnostico: dict, solicitud_id: str) -> str | None:
+    """Toma de Redis la imagen procesada que dejó el worker, la guarda con default_storage junto
+    a la foto original (mismas reglas de acceso) y borra la copia. None si no está (venció)."""
+    llave = llave_de_imagen_procesada(solicitud_id)
+    contenido = conexion.cliente_binario().get(llave)
+    if not contenido:
+        return None
+    base = Path(diagnostico.get("imagen") or f"diagnosticos/{uuid.uuid4().hex}").stem
+    nombre = default_storage.save(f"diagnosticos/{base}-procesada.jpg", ContentFile(contenido))
+    conexion.cliente_binario().delete(llave)
+    return nombre
+
+
 def guardar_resultado(sobre: Sobre) -> None:
-    """diagnostico_generado: guarda el resultado una sola vez."""
+    """diagnostico_generado: guarda el resultado una sola vez. Si no es concluyente (no se
+    encontró un aguacate o no se pudo quitar el fondo), queda `listo` sin clase, con
+    `concluyente: false` y su `motivo`."""
     datos = sobre.datos
     diagnostico = _del_evento(datos)
     if diagnostico is None:
@@ -221,18 +255,30 @@ def guardar_resultado(sobre: Sobre) -> None:
     if diagnostico.get("estado") == "fallido":
         _registrar("respuesta_tardia", sobre, codigo=diagnostico.get("codigo"))
         return
-    _coleccion().update_one(
-        {"_id": diagnostico["_id"], "estado": "pendiente"},
-        {
-            "$set": {
-                "estado": "listo",
-                "clase": datos["clase"],
-                "confianza": float(datos["confianza"]),
-                "probabilidades": {k: float(v) for k, v in datos["probabilidades"].items()},
-                "modelo_version": datos["modelo_version"],
-            }
-        },
+    cambios = {
+        "estado": "listo",
+        "modelo_version": datos["modelo_version"],
+        "concluyente": bool(datos.get("concluyente", True)),
+        "preprocesamiento": datos.get("preprocesamiento", "directo"),
+    }
+    if datos.get("motivo"):
+        cambios["motivo"] = datos["motivo"]
+    if datos.get("clase") is not None:
+        cambios.update(
+            clase=datos["clase"],
+            confianza=float(datos["confianza"]),
+            probabilidades={k: float(v) for k, v in datos["probabilidades"].items()},
+        )
+    procesada = None
+    if datos.get("imagen_procesada"):
+        procesada = _guardar_imagen_procesada(diagnostico, datos["solicitud_id"])
+        if procesada:
+            cambios["imagen_procesada"] = procesada
+    actualizado = _coleccion().update_one(
+        {"_id": diagnostico["_id"], "estado": "pendiente"}, {"$set": cambios}
     )
+    if actualizado.modified_count == 0 and procesada:
+        default_storage.delete(procesada)  # otro ya lo guardó: no dejar el archivo suelto
 
 
 def guardar_fallido(sobre: Sobre) -> None:

@@ -32,9 +32,11 @@ usuario_registrado (svc-usuarios -> Redis -> svc-contenido-eventos -> bitácora)
     pasen 90 s sin llamadas al agente (límite por minuto de Groq). Se atienden de N en
     N (N = IA_WORKER_HILOS del worker que corre, 2 por defecto) y ninguna tiene entregas
     de más (el reclamo no tomó ninguna en curso).
-11. Diagnóstico: con el modelo de visión, `listo` con la `modelo_version` de
-    svc-ia/modelos/vision-v1.json, las tres probabilidades sumando 1, la confianza de la
-    clase elegida, sin `es_prueba` y con la foto guardada; con el clasificador de prueba
+11. Diagnóstico: con el modelo de visión y un «fruto» sintético, `listo` y concluyente con
+    la `modelo_version` de svc-ia/modelos/vision-v1.json, sin fondo (`fondo-u2netp-v1`), las
+    tres probabilidades sumando 1, la confianza de la clase elegida, sin `es_prueba`, con la
+    foto guardada y la imagen procesada servida como JPEG; con un PNG de 1x1, no concluyente
+    (`sin_objeto`) sin clase ni imagen procesada; con el clasificador de prueba
     (recrea svc-ia-worker con IA_CLASIFICADOR_PRUEBA=1 y DEBUG=True, y lo devuelve al
     terminar), un resultado marcado `es_prueba`; ninguna copia de la imagen queda en Redis.
 
@@ -56,6 +58,7 @@ con `limpiar_datos_prueba`. Termina con código 1 si algún paso falla.
 """
 
 import base64
+import io
 import json
 import os
 import quopri
@@ -739,9 +742,24 @@ def ia_concurrencia(cliente: dict) -> None:
     print(f"  en total {total:.1f} s; la más lenta {max(t[2] for t in tiempos):.1f} s")
 
 
-def diagnostico_ia(cliente: dict) -> dict:
+def fruto_sintetico() -> bytes:
+    """Un «fruto» verde sobre un fondo claro (JPEG): U²-Net lo separa del fondo, así que el
+    diagnóstico es concluyente y deja imagen procesada. No es una foto de aguacate: la clase
+    que salga no significa nada, solo se revisa que sea coherente."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    imagen = Image.new("RGB", (640, 480), (214, 206, 188))
+    dibujo = ImageDraw.Draw(imagen)
+    dibujo.ellipse((200, 110, 440, 390), fill=(52, 96, 38))
+    dibujo.ellipse((260, 170, 300, 220), fill=(90, 140, 70))
+    salida = io.BytesIO()
+    imagen.filter(ImageFilter.GaussianBlur(1.5)).save(salida, "JPEG", quality=90)
+    return salida.getvalue()
+
+
+def diagnostico_ia(cliente: dict, archivo=("hoja.png", PNG_1X1, "image/png")) -> dict:
     r = http.post("/api/contenido/diagnosticos/solicitar/", headers=cliente,
-                  files={"imagen": ("hoja.png", PNG_1X1, "image/png")})  # fmt: skip
+                  files={"imagen": archivo})  # fmt: skip
     if r.status_code != 202:
         return {"estado": f"HTTP {r.status_code}"}
     ident = r.json()["id"]
@@ -754,21 +772,26 @@ def diagnostico_ia(cliente: dict) -> dict:
 
 
 def copias_de_imagen() -> int:
-    salida = docker("exec", "-T", "redis", "redis-cli", "-n", "1", "--scan", "--pattern",
-                    "agroia:ia:imagen:*")  # fmt: skip
-    return len([linea for linea in salida.splitlines() if linea.strip()])
+    """Copias temporales en Redis: la foto para el worker y la imagen procesada que deja."""
+    total = 0
+    for patron in ("agroia:ia:imagen:*", "agroia:ia:imagen-procesada:*"):
+        salida = docker("exec", "-T", "redis", "redis-cli", "-n", "1", "--scan", "--pattern",
+                        patron)  # fmt: skip
+        total += len([linea for linea in salida.splitlines() if linea.strip()])
+    return total
 
 
 def ia_diagnostico(cliente: dict) -> None:
     titulo("11. Diagnóstico asíncrono: con el modelo de visión y con el clasificador de prueba")
     version = json.loads((RAIZ / "svc-ia" / "modelos" / "vision-v1.json").read_text(
         encoding="utf-8"))["modelo_version"]  # fmt: skip
-    d = diagnostico_ia(cliente)
+    d = diagnostico_ia(cliente, ("fruto.jpg", fruto_sintetico(), "image/jpeg"))
     probabilidades = d.get("probabilidades") or {}
-    paso(f"Con el modelo: listo con {version}",
+    paso(f"Con el modelo: listo con {version}, sin fondo (u2netp)",
          d.get("estado") == "listo" and d.get("modelo_version") == version
-         and d.get("es_prueba") is False,
-         f"estado {d.get('estado')}, código {d.get('codigo')}, "
+         and d.get("es_prueba") is False and d.get("concluyente") is True
+         and d.get("preprocesamiento") == "fondo-u2netp-v1",
+         f"estado {d.get('estado')}, código {d.get('codigo')}, motivo {d.get('motivo')}, "
          f"modelo {d.get('modelo_version')}")  # fmt: skip
     paso("Clase, probabilidades y confianza coherentes",
          d.get("clase") in ("sano", "rona", "antracnosis")
@@ -777,6 +800,20 @@ def ia_diagnostico(cliente: dict) -> None:
          and d.get("confianza") == probabilidades.get(d.get("clase")),
          f"clase {d.get('clase')}, confianza {d.get('confianza')}")  # fmt: skip
     paso("Con resultado se conserva la foto", d.get("imagen_url") is not None)
+    procesada = (
+        http.get(f"/api/contenido/diagnosticos/{d['id']}/imagen-procesada/", headers=cliente)
+        if d.get("id") else None
+    )  # fmt: skip
+    paso("La imagen procesada se guarda y se sirve (JPEG)",
+         procesada is not None and procesada.status_code == 200
+         and procesada.headers.get("content-type") == "image/jpeg",
+         f"HTTP {procesada.status_code if procesada is not None else '-'}")  # fmt: skip
+    d = diagnostico_ia(cliente)  # PNG de 1x1: no hay un aguacate que recortar
+    paso("Sin objeto: listo, no concluyente, sin clase ni imagen procesada",
+         d.get("estado") == "listo" and d.get("concluyente") is False
+         and d.get("motivo") == "sin_objeto" and d.get("clase") is None
+         and d.get("imagen_procesada_url") is None,
+         f"estado {d.get('estado')}, motivo {d.get('motivo')}, clase {d.get('clase')}")  # fmt: skip
     paso("No quedan copias de la imagen en Redis", copias_de_imagen() == 0)
     print("  recreo svc-ia-worker con IA_CLASIFICADOR_PRUEBA=1 y DEBUG=True")
     desde = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")

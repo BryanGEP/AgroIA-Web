@@ -13,8 +13,13 @@
         <li><a href="{% url 'diagnostico:detalle' d.id %}" class="card overflow-hidden rounded-box border border-base-300 bg-tarjeta hover:border-primary">
           <figure class="aspect-[4/3] bg-base-200"><img src="{% url 'diagnostico:imagen' d.id %}" alt="Foto del diagnóstico del {{ d.creado_en|fecha|date:'j M Y'|lower }}" width="400" height="300" loading="lazy" class="h-full w-full object-cover"></figure>
           <div class="card-body p-4">
-            <p class="font-display text-lg font-bold">{{ nombres|elegir_clave:d.clase }}</p>
-            <p class="text-sm text-suave">{{ d.creado_en|fecha|date:"j M Y"|lower }} · confianza {{ d.confianza|porcentaje }}</p>
+            {% if d.concluyente is False %}
+              <p class="font-display text-lg font-bold">Sin resultado</p>
+              <p class="text-sm text-suave">{{ d.creado_en|fecha|date:"j M Y"|lower }} · no se pudo analizar la foto</p>
+            {% else %}
+              <p class="font-display text-lg font-bold">{{ nombres|elegir_clave:d.clase }}</p>
+              <p class="text-sm text-suave">{{ d.creado_en|fecha|date:"j M Y"|lower }} · confianza {{ d.confianza|porcentaje }}</p>
+            {% endif %}
           </div>
         </a></li>
       {% endfor %}

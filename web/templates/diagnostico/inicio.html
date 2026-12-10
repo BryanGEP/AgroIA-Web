@@ -4,7 +4,10 @@
 {% include "componentes/seccion.html" with titulo="Diagnóstico por imagen" compacta=True %}
 <div class="max-w-5xl mx-auto px-4 py-8 md:py-10">
   <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
-  <p class="max-w-prose text-suave">Sube una foto de una hoja o un fruto de aguacate y AgroIA te dirá si se ve sano o si tiene síntomas de roña o antracnosis. Es una orientación: confirma el tratamiento con un técnico.</p>
+    <div class="flex max-w-prose flex-col items-start gap-3">
+      {% include "diagnostico/parciales/_experimental.html" %}
+      <p class="text-suave">Sube una foto de una hoja o un fruto de aguacate y AgroIA te dirá si se ve sano o si tiene síntomas de roña o antracnosis. Antes de analizarla se le quita el fondo.</p>
+    </div>
     <a href="{% url 'diagnostico:historial' %}" class="link link-primary font-medium">Mis diagnósticos</a>
   </div>
 

@@ -43,6 +43,16 @@ class Settings:
     modelo_vision: str = field(
         default_factory=lambda: os.getenv("IA_MODELO_VISION", "") or "modelos/vision-v1.onnx"
     )
+    # Quitar el fondo antes de clasificar (app/fondo.py): modelo de U²-Net y carpeta de los
+    # .onnx. El Dockerfile descarga u2netp en /opt/u2net durante el build (con su sha256).
+    fondo_modelo: str = field(default_factory=lambda: os.getenv("IA_FONDO_MODELO", "u2netp"))
+    u2net_home: str = field(default_factory=lambda: os.getenv("U2NET_HOME", "/opt/u2net"))
+    # Confianza mínima para dar un diagnóstico; por debajo, «no concluyente». 0 = desactivado:
+    # con las fotos de campo la confianza no distingue aciertos de errores (ver
+    # docs/avances/vision-quitar-fondo.md).
+    vision_confianza_minima: float = field(
+        default_factory=lambda: float(os.getenv("IA_VISION_CONFIANZA_MINIMA", "0"))
+    )
 
 
 settings = Settings()
@@ -63,3 +73,9 @@ def validar(config: Settings) -> None:
         )
     if config.ia_worker_hilos < 1:
         raise RuntimeError("IA_WORKER_HILOS debe ser al menos 1.")
+    from app.fondo import MODELOS
+
+    if config.fondo_modelo not in MODELOS:
+        raise RuntimeError(f"IA_FONDO_MODELO debe ser uno de {sorted(MODELOS)}.")
+    if not 0 <= config.vision_confianza_minima <= 1:
+        raise RuntimeError("IA_VISION_CONFIANZA_MINIMA debe estar entre 0 y 1.")

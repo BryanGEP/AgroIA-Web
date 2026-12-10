@@ -14,6 +14,7 @@ from agroia_comun.eventos import correlacion
 from agroia_comun.eventos.sobre import ENCABEZADO_CORRELACION
 from app import config
 from app.agente import AgenteNoDisponible, ClienteAgente, obtener_agente
+from app.diagnostico import diagnosticar as diagnosticar_imagen
 from app.errores import ErrorApi, registrar_manejadores
 from app.esquemas import Diagnostico, Error, Pregunta, RespuestaAgente, Salud, Solicitud
 from app.seguridad import Usuario, llave_publica, usuario_con_rol
@@ -169,6 +170,11 @@ def diagnosticar(
     """Clasifica la imagen en `sano`, `rona` o `antracnosis` con el modelo de visión
     (`modelo_version` dice cuál; hoy `aguacate-vgg16-v1`, entrenado con fotos de frutos).
 
+    Antes de clasificar quita el fondo y recorta al aguacate (`preprocesamiento`, por ejemplo
+    `fondo-u2netp-v1`). Si no encuentra un aguacate o no puede quitar el fondo, responde 200 con
+    `concluyente: false` y su `motivo` (`sin_objeto`, `fondo_fallo` o `sin_modelo_fondo`), sin
+    `clase`. No devuelve la imagen procesada.
+
     Primero valida la imagen: 400 si no es JPG o PNG, pesa más de 5 MB o no se puede leer.
     Responde 503 `modelo_no_disponible` si el modelo no está o su sha256 no coincide. No
     guarda la imagen ni el resultado (eso lo hace svc-contenido).
@@ -186,15 +192,10 @@ def diagnosticar(
         )
 
     try:
-        resultado = clasificador.clasificar(contenido)
+        resultado = diagnosticar_imagen(contenido, clasificador)
     except ImagenIlegible as error:
         raise _imagen_invalida(str(error)) from error
-    datos = {
-        "clase": resultado.clase,
-        "confianza": resultado.confianza,
-        "probabilidades": resultado.probabilidades,
-        "modelo_version": clasificador.modelo_version,
-    }
+    datos = {**resultado.datos(), "modelo_version": clasificador.modelo_version}
     solicitud = registro.guardar("diagnostico", usuario, datos)
     return Diagnostico(id=solicitud["id"], estado="listo", **datos)
 
