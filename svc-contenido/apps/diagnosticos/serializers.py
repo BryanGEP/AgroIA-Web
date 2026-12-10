@@ -110,6 +110,38 @@ class DiagnosticoSerializer(serializers.Serializer):
     es_prueba = serializers.SerializerMethodField(
         help_text="True si lo dio el clasificador de prueba: no es un diagnóstico real."
     )
+    concluyente = serializers.SerializerMethodField(
+        help_text="False si no hay resultado: no se encontró un aguacate o no se pudo quitar "
+        "el fondo (ver `motivo`). Sin clase ni probabilidades. Los de antes, true."
+    )
+    motivo = serializers.CharField(
+        read_only=True,
+        allow_null=True,
+        default=None,
+        help_text="Si no es concluyente: `sin_objeto`, `fondo_fallo`, `sin_modelo_fondo` o "
+        "`confianza_baja`.",
+    )
+    preprocesamiento = serializers.CharField(
+        read_only=True,
+        allow_null=True,
+        default=None,
+        help_text="`fondo-u2netp-v1` (quitar el fondo y recortar) o `directo`.",
+    )
+    imagen_procesada_url = serializers.SerializerMethodField(
+        help_text="La imagen que analizó el modelo (sin fondo y recortada), con las mismas reglas "
+        "de acceso que la foto. None si no hay."
+    )
+
+    def get_concluyente(self, diagnostico: dict) -> bool:
+        return bool(diagnostico.get("concluyente", True))
+
+    @extend_schema_field(serializers.URLField(allow_null=True))
+    def get_imagen_procesada_url(self, diagnostico: dict) -> str | None:
+        if not diagnostico.get("imagen_procesada"):
+            return None
+        url = reverse("diagnostico-imagen-procesada", kwargs={"id": str(diagnostico["_id"])})
+        request = self.context.get("request")
+        return request.build_absolute_uri(url) if request else url
 
     @extend_schema_field(serializers.ChoiceField(choices=["pendiente", "listo", "fallido"]))
     def get_estado(self, diagnostico: dict) -> str:

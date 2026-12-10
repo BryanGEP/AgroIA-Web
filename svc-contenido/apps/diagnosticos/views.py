@@ -106,8 +106,39 @@ class DiagnosticoViewSet(viewsets.GenericViewSet):
     )
     @action(detail=True, methods=["get"], url_path="imagen", url_name="imagen")
     def imagen(self, request, id=None):
+        return self._archivo(request, id, "imagen")
+
+    @extend_schema(
+        summary="Imagen procesada del diagnóstico",
+        description=(
+            "La imagen que analizó el modelo: la foto sin fondo, recortada al aguacate y centrada "
+            "en un lienzo cuadrado blanco (JPEG de hasta 512 px). Mismas reglas que la foto: "
+            "solo el dueño o un administrador (404 para los demás), con `Cache-Control: "
+            "private`. 404 si el diagnóstico no tiene (no concluyente, de antes del cambio o "
+            "fallido)."
+        ),
+        parameters=[ID],
+        responses={
+            (200, "image/jpeg"): OpenApiResponse(
+                response=OpenApiTypes.BINARY, description="La imagen procesada."
+            ),
+            **SIN_TOKEN,
+            **SIN_ROL,
+            404: OpenApiResponse(description="No existe, no tiene imagen procesada o es de otro."),
+        },
+    )
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="imagen-procesada",
+        url_name="imagen-procesada",
+    )
+    def imagen_procesada(self, request, id=None):
+        return self._archivo(request, id, "imagen_procesada")
+
+    def _archivo(self, request, id: str, campo: str):
         diagnostico = servicios.obtener(usuario_id(request), es_administrador(request), id)
-        archivo, tipo = servicios.abrir_imagen(diagnostico)
+        archivo, tipo = servicios.abrir_imagen(diagnostico, campo)
         respuesta = FileResponse(archivo, content_type=tipo)
         respuesta["Cache-Control"] = "private, max-age=3600"
         respuesta["X-Content-Type-Options"] = "nosniff"
