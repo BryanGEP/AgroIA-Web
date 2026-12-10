@@ -65,6 +65,9 @@ URL_SVC_IA = os.environ.get("URL_SVC_IA", "http://svc-ia:8000")
 SERVICIOS_TIMEOUT = float(os.environ.get("SERVICIOS_TIMEOUT", "10"))
 # Panel de administración: existencias a partir de las cuales un producto tiene stock bajo.
 PANEL_UMBRAL_STOCK_BAJO = int(os.environ.get("PANEL_UMBRAL_STOCK_BAJO", "5"))
+# Productos sugeridos en el resultado del diagnóstico por imagen. Desactivado mientras el modelo
+# sea experimental (docs/avances/vision-quitar-fondo.md); el código queda para reactivarlo.
+DIAGNOSTICO_SUGERIR_PRODUCTOS = booleano("DIAGNOSTICO_SUGERIR_PRODUCTOS", False)
 IA_TIMEOUT = float(os.environ.get("IA_TIMEOUT", "50"))
 REDIS_URL = os.environ.get("REDIS_URL", "redis://redis:6379/0")
 

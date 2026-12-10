@@ -1,36 +1,61 @@
 {% load agroia %}
-{% comment %} Clase, confianza, probabilidades y productos sugeridos. Parámetros: diagnostico,
-   nombres, sugeridos. Las barras son <progress>: sin estilos en línea (CSP). {% endcomment %}
+{% comment %} Resultado del diagnóstico: etiqueta «Experimental» y su aviso, la imagen que analizó
+   el modelo (sin fondo), la clase, la confianza y las probabilidades. Si no es concluyente, por
+   qué y qué hacer. Los productos sugeridos solo salen con DIAGNOSTICO_SUGERIR_PRODUCTOS (apagado
+   mientras el modelo sea experimental). Parámetros: diagnostico, nombres, sugeridos. Las barras
+   son <progress>: sin estilos en línea (CSP). {% endcomment %}
 <div class="flex flex-col gap-4 rounded-box border border-base-300 bg-tarjeta p-5">
   {% if diagnostico.es_prueba %}
     <div class="alert alert-warning" role="alert">
       <span><strong>Resultado de prueba: no es un diagnóstico real.</strong> Lo dio un clasificador de prueba que no mira la foto; solo sirve para probar el sistema.</span>
     </div>
   {% endif %}
-  <div>
-    <p class="text-sm text-suave">Resultado</p>
-    <p class="font-display text-[2.4rem] font-bold leading-tight">{{ nombres|elegir_clave:diagnostico.clase }}</p>
-    <p>Confianza: {{ diagnostico.confianza|porcentaje }}</p>
-  </div>
-  <dl class="flex flex-col gap-2">
-    {% for clase, valor in diagnostico.probabilidades.items %}
+  {% include "diagnostico/parciales/_experimental.html" %}
+  {% if diagnostico.concluyente is False %}
+    <div>
+      <p class="text-sm text-suave">Resultado</p>
+      <p class="font-display text-[2rem] font-bold leading-tight">Sin resultado</p>
+    </div>
+    {% if diagnostico.motivo == "sin_objeto" %}
+      <p>No encontramos un aguacate en la foto. Prueba con otra en la que la hoja o el fruto se vea de cerca, con buena luz y ocupando buena parte de la imagen (revisa los consejos para una buena foto).</p>
+    {% else %}
+      <p>No pudimos separar la hoja o el fruto del fondo para analizarla. Intenta de nuevo con otra foto, siguiendo los consejos para una buena foto.</p>
+    {% endif %}
+    <a href="{% url 'diagnostico:inicio' %}" class="btn btn-outline btn-primary self-start">Analizar otra foto</a>
+  {% else %}
+    <div class="flex flex-wrap items-start gap-4">
+      {% if diagnostico.imagen_procesada_url %}
+        <figure class="w-32 shrink-0 overflow-hidden rounded-box border border-base-300 bg-base-100">
+          <img src="{% url 'diagnostico:imagen_procesada' diagnostico.id %}" alt="La foto sin fondo y recortada, tal como la analizó el modelo" width="512" height="512" loading="lazy" class="h-auto w-full">
+          <figcaption class="px-2 py-1 text-xs text-suave">Lo que analizó el modelo</figcaption>
+        </figure>
+      {% endif %}
       <div>
-        <dt class="flex justify-between text-sm"><span>{{ nombres|elegir_clave:clase }}</span><span class="tabular-nums">{{ valor|porcentaje }}</span></dt>
-        <dd><progress class="progress {% if clase == diagnostico.clase %}progress-primary{% endif %} w-full" value="{{ valor|porcentaje_entero }}" max="100">{{ valor|porcentaje }}</progress></dd>
+        <p class="text-sm text-suave">Resultado</p>
+        <p class="font-display text-[2.4rem] font-bold leading-tight">{{ nombres|elegir_clave:diagnostico.clase }}</p>
+        <p>Confianza: {{ diagnostico.confianza|porcentaje }}</p>
       </div>
-    {% endfor %}
-  </dl>
-  {% if diagnostico.clase == "sano" %}
-    <p class="text-sm">La hoja se ve sana. Sigue revisando tu huerta después de las lluvias, cuando aparecen la roña y la antracnosis.</p>
-  {% elif sugeridos %}
-    <section aria-labelledby="sugeridos">
-      <h2 id="sugeridos" class="mb-2 text-2xl">Productos que pueden ayudar</h2>
-      <ul class="flex flex-col gap-2">
-        {% for producto in sugeridos %}
-          <li><a href="{% url 'catalogo:detalle' producto.slug %}" class="link link-primary font-medium">{{ producto.nombre }}</a> <span class="text-sm tabular-nums text-suave">{{ producto.precio|pesos }}</span></li>
-        {% endfor %}
-      </ul>
-      <p class="mt-2 text-sm text-suave">Antes de aplicar cualquier producto, confirma la dosis con un técnico.</p>
-    </section>
+    </div>
+    <dl class="flex flex-col gap-2">
+      {% for clase, valor in diagnostico.probabilidades.items %}
+        <div>
+          <dt class="flex justify-between text-sm"><span>{{ nombres|elegir_clave:clase }}</span><span class="tabular-nums">{{ valor|porcentaje }}</span></dt>
+          <dd><progress class="progress {% if clase == diagnostico.clase %}progress-primary{% endif %} w-full" value="{{ valor|porcentaje_entero }}" max="100">{{ valor|porcentaje }}</progress></dd>
+        </div>
+      {% endfor %}
+    </dl>
+    {% if diagnostico.clase == "sano" %}
+      <p class="text-sm">La hoja se ve sana. Sigue revisando tu huerta después de las lluvias, cuando aparecen la roña y la antracnosis.</p>
+    {% elif sugeridos %}
+      <section aria-labelledby="sugeridos">
+        <h2 id="sugeridos" class="mb-2 text-2xl">Productos que pueden ayudar</h2>
+        <ul class="flex flex-col gap-2">
+          {% for producto in sugeridos %}
+            <li><a href="{% url 'catalogo:detalle' producto.slug %}" class="link link-primary font-medium">{{ producto.nombre }}</a> <span class="text-sm tabular-nums text-suave">{{ producto.precio|pesos }}</span></li>
+          {% endfor %}
+        </ul>
+        <p class="mt-2 text-sm text-suave">Antes de aplicar cualquier producto, confirma la dosis con un técnico.</p>
+      </section>
+    {% endif %}
   {% endif %}
 </div>

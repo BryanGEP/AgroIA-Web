@@ -12,6 +12,7 @@ avisa que no es un diagnóstico real.
 from dataclasses import dataclass, field
 
 from clientes import tienda
+from django.conf import settings
 from django.http import HttpRequest
 
 from apps.cuentas.servicios import con_sesion, con_sesion_crudo
@@ -54,6 +55,10 @@ def _tipo(archivo) -> str:
 
 
 def sugeridos(clase: str) -> list[dict]:
+    """Productos para la clase diagnosticada. Vacío mientras DIAGNOSTICO_SUGERIR_PRODUCTOS sea
+    False (el diagnóstico es experimental: no se recomiendan productos con él)."""
+    if not settings.DIAGNOSTICO_SUGERIR_PRODUCTOS:
+        return []
     filtros = SUGERENCIAS.get(clase)
     if not filtros:
         return []
@@ -92,10 +97,12 @@ def detalle(request: HttpRequest, diagnostico_id: str) -> dict:
     return con_sesion(request, "contenido", "GET", f"diagnosticos/{diagnostico_id}/")
 
 
-def imagen(request: HttpRequest, diagnostico_id: str):
-    """La foto, pedida a svc-contenido con el token del usuario: svc-contenido comprueba que
-    sea del dueño o de un administrador. El gateway no conoce la ruta del archivo."""
+def imagen(request: HttpRequest, diagnostico_id: str, procesada: bool = False):
+    """La foto (o, con `procesada`, la imagen sin fondo que analizó el modelo), pedida a
+    svc-contenido con el token del usuario: svc-contenido comprueba que sea del dueño o de un
+    administrador. El gateway no conoce la ruta del archivo."""
+    ruta = "imagen-procesada" if procesada else "imagen"
     respuesta = con_sesion_crudo(
-        request, "contenido", "GET", f"diagnosticos/{diagnostico_id}/imagen/"
+        request, "contenido", "GET", f"diagnosticos/{diagnostico_id}/{ruta}/"
     )
     return respuesta.content, respuesta.headers.get("content-type", "")
