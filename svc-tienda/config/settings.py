@@ -14,6 +14,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from agroia_comun.configuracion import (
     ISSUER_POR_DEFECTO,
+    configurar_almacenamiento,
     configurar_https,
     configurar_jwt,
     configurar_logging,
@@ -140,10 +141,8 @@ mimetypes.add_type("image/webp", ".webp")
 
 # Archivos siempre con default_storage: en la Entrega 5 se pasa a Cloud Storage
 # cambiando solo esta configuración.
-STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
-}
+# Disco local por omisión; Cloud Storage con ALMACENAMIENTO=gcs y GCS_BUCKET (Cloud Run).
+STORAGES = configurar_almacenamiento(prefijo="tienda")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
