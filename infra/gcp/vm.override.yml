@@ -1,0 +1,36 @@
+# Máquina virtual de AgroIA Web (Entrega 5): bases de datos, consumidores de eventos,
+# worker de IA y agente. Los microservicios HTTP corren en Cloud Run.
+# Uso: docker compose -f docker-compose.yml -f vm.override.yml up -d --no-build <servicios>
+services:
+  postgres:
+    ports: !override ["5432:5432"]
+    restart: unless-stopped
+  agente-db:
+    restart: unless-stopped
+  mongo:
+    ports: !override ["27017:27017"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: agroia
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Falta MONGO_PASSWORD}
+    restart: unless-stopped
+  redis:
+    ports: !override ["6379:6379"]
+    command: !override ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction", "--requirepass", "${REDIS_PASSWORD:?Falta REDIS_PASSWORD}"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    restart: unless-stopped
+  agente:
+    image: us-central1-docker.pkg.dev/agroia-web-tecnm/agroia/agente:latest
+    ports: !override ["8005:8000"]
+    restart: unless-stopped
+  svc-usuarios-eventos:
+    image: us-central1-docker.pkg.dev/agroia-web-tecnm/agroia/svc-usuarios:latest
+  svc-tienda-eventos:
+    image: us-central1-docker.pkg.dev/agroia-web-tecnm/agroia/svc-tienda:latest
+  svc-contenido-eventos:
+    image: us-central1-docker.pkg.dev/agroia-web-tecnm/agroia/svc-contenido:latest
+    volumes: !reset []
+  svc-ia-worker:
+    image: us-central1-docker.pkg.dev/agroia-web-tecnm/agroia/svc-ia:latest

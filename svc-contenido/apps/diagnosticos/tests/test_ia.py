@@ -243,3 +243,29 @@ def test_limpiar_datos_de_prueba_borra_tambien_la_imagen_procesada(solicitado):
 
     assert not default_storage.exists(guardado["imagen_procesada"])
     assert not default_storage.exists(guardado["imagen"])
+
+
+@pytest.mark.parametrize(
+    ("contenido", "estado", "tipo"),
+    [(JPEG_PROCESADA, 200, "image/jpeg"), (b"no es una imagen", 404, None)],
+)
+def test_sin_tipo_por_el_nombre_manda_la_firma_del_archivo(
+    cliente, solicitado, contenido, estado, tipo
+):
+    """Un nombre que no dice el tipo (como puede pasar con Cloud Storage): se sirve con el tipo
+    de su firma si es una imagen; si no, 404."""
+    from django.core.files.base import ContentFile
+
+    diagnostico, _ = solicitado
+    nombre = default_storage.save("diagnosticos/sin-extension", ContentFile(contenido))
+    mongo.coleccion(servicios.COLECCION).update_one(
+        {"estado": "pendiente"}, {"$set": {"estado": "listo", "imagen_procesada": nombre}}
+    )
+
+    respuesta = cliente.get(f"/api/v1/diagnosticos/{diagnostico['id']}/imagen-procesada/")
+
+    assert respuesta.status_code == estado
+    if tipo:
+        assert respuesta["Content-Type"] == tipo
+        assert b"".join(respuesta.streaming_content) == contenido
+    default_storage.delete(nombre)

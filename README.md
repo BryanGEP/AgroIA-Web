@@ -326,6 +326,7 @@ Si PowerShell no deja ejecutar `Activate.ps1`, corre una vez `Set-ExecutionPolic
 - [Contrato de identidad](docs/contrato-identidad.md): qué emite svc-usuarios y cómo valida el token cada servicio.
 - [Créditos de imágenes](docs/creditos-imagenes.md): fuente, autor y licencia de cada foto del sitio.
 - [Eventos entre servicios](docs/eventos.md): qué es asíncrono, catálogo de eventos, sobre común, reintentos, fallidos y diagrama del flujo.
+- [Despliegue en Google Cloud](docs/despliegue.md): arquitectura en Cloud Run y la máquina virtual, CI/CD, datos iniciales, costos, HTTPS y la prueba en la nube.
 
 ## Entregas
 

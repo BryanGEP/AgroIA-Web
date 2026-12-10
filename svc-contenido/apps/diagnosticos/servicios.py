@@ -92,16 +92,35 @@ def consulta(usuario_id: uuid.UUID | str, es_admin: bool) -> ConsultaMongo:
     return ConsultaMongo(_coleccion(), filtro, [("creado_en", DESCENDING), ("_id", DESCENDING)])
 
 
+# Firma de los primeros bytes de cada imagen aceptada. Con Cloud Storage el tipo que se adivina
+# por el nombre (o el que guarda el bucket) puede no ser image/*: el archivo manda.
+FIRMAS_DE_IMAGEN = (
+    (b"\xff\xd8\xff", "image/jpeg"),
+    (b"\x89PNG\r\n\x1a\n", "image/png"),
+)
+
+
+def tipo_por_firma(inicio: bytes) -> str | None:
+    if inicio[:4] == b"RIFF" and inicio[8:12] == b"WEBP":
+        return "image/webp"
+    return next((tipo for firma, tipo in FIRMAS_DE_IMAGEN if inicio.startswith(firma)), None)
+
+
 def abrir_imagen(diagnostico: dict, campo: str = "imagen"):
     """El archivo de la foto (`imagen`) o de la imagen procesada (`imagen_procesada`) y su tipo.
     404 si no hay o ya no existe en el almacenamiento."""
     nombre = diagnostico.get(campo)
     if not nombre or not default_storage.exists(nombre):
         raise Http404
-    tipo = mimetypes.guess_type(nombre)[0] or "application/octet-stream"
+    tipo = mimetypes.guess_type(nombre)[0] or ""
+    archivo = default_storage.open(nombre, "rb")
     if not tipo.startswith("image/"):
+        tipo = tipo_por_firma(archivo.read(12)) or ""
+        archivo.seek(0)
+    if not tipo.startswith("image/"):
+        archivo.close()
         raise Http404
-    return default_storage.open(nombre, "rb"), tipo
+    return archivo, tipo
 
 
 def obtener(usuario_id: uuid.UUID | str, es_admin: bool, id_texto: str) -> dict:

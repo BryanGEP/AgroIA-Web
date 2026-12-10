@@ -157,9 +157,15 @@ def _imagen(request: HttpRequest, diagnostico_id: str, procesada: bool) -> HttpR
         contenido, tipo = servicios.imagen(request, diagnostico_id, procesada)
     except ErrorApi as error:
         raise Http404 from error
+    tipo = tipo.split(";")[0].strip().lower()
+    if not tipo.startswith("image/"):
+        # Con Cloud Storage el archivo puede llegar como application/octet-stream: se acepta
+        # solo si sus primeros bytes son de una imagen, y se sirve con ese tipo.
+        tipo = servicios.tipo_por_firma(contenido) or ""
     if not tipo.startswith("image/"):
         raise Http404
     respuesta = HttpResponse(contenido, content_type=tipo)
+    respuesta["X-Content-Type-Options"] = "nosniff"
     # Dato personal: nunca en cachés compartidas.
     respuesta["Cache-Control"] = "private, max-age=3600"
     return respuesta
