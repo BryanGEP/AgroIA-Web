@@ -65,6 +65,7 @@ services:
       SERVICIOS_TIMEOUT: ${SERVICIOS_TIMEOUT:-10}
       IA_TIMEOUT: ${IA_TIMEOUT:-50}
       PANEL_UMBRAL_STOCK_BAJO: ${PANEL_UMBRAL_STOCK_BAJO:-5}
+      DIAGNOSTICO_SUGERIR_PRODUCTOS: ${DIAGNOSTICO_SUGERIR_PRODUCTOS:-False}
       # Orígenes que pueden usar el proxy /api/ desde un navegador (separados por coma).
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
     secrets:
@@ -247,6 +248,8 @@ services:
       AGENTE_TIMEOUT: ${AGENTE_TIMEOUT:-45}
       # Modelo de visión (.onnx con su .json al lado), relativo a /app.
       IA_MODELO_VISION: ${IA_MODELO_VISION:-modelos/vision-v1.onnx}
+      IA_FONDO_MODELO: ${IA_FONDO_MODELO:-u2netp}
+      IA_VISION_CONFIANZA_MINIMA: ${IA_VISION_CONFIANZA_MINIMA:-0}
       <<: *eventos-env
     secrets:
       - source: jwt_publica
@@ -279,6 +282,8 @@ services:
       # Solo en desarrollo (exige DEBUG=True): resultados de diagnóstico de prueba.
       IA_CLASIFICADOR_PRUEBA: ${IA_CLASIFICADOR_PRUEBA:-False}
       IA_MODELO_VISION: ${IA_MODELO_VISION:-modelos/vision-v1.onnx}
+      IA_FONDO_MODELO: ${IA_FONDO_MODELO:-u2netp}
+      IA_VISION_CONFIANZA_MINIMA: ${IA_VISION_CONFIANZA_MINIMA:-0}
       <<: *eventos-env
     secrets:
       - source: jwt_publica
