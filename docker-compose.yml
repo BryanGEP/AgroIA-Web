@@ -32,6 +32,9 @@ x-django-env: &django-env
   AUTH_ACTIVA: ${AUTH_ACTIVA:-True}
   JWT_PUBLIC_KEY_PATH: ${JWT_PUBLIC_KEY_PATH:-/run/secrets/jwt_publica.pem}
   JWT_ISSUER: ${JWT_ISSUER:-agroia-usuarios}
+  # Archivos subidos: disco local (por omisión) o Cloud Storage (ver .env.example).
+  ALMACENAMIENTO: ${ALMACENAMIENTO:-local}
+  GCS_BUCKET: ${GCS_BUCKET:-}
 
 # Eventos entre servicios (Redis Streams, Entrega 4; ver docs/eventos.md). Van en la base
 # lógica 1 de Redis; la caché del límite de intentos sigue en la 0.

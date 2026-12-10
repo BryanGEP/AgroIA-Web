@@ -228,3 +228,17 @@ Se cargará a Jira como evidencia de los dailies de cada sprint.
 - Despliegue en Cloud Run.
 
 **Bloqueos:** No se tienen las fotos del dataset ni fotos de campo de antracnosis para completar la medición.
+
+## 2026-12-09 · Sprint 5
+
+**Integrante:** Bryan Gael Esquivel Pérez
+
+**Qué se hizo:**
+- Archivos en Cloud Storage con django-storages, activados solo por variables de entorno (`ALMACENAMIENTO=gcs` y `GCS_BUCKET`), con bucket privado y autenticación por la cuenta de servicio de Cloud Run. Las fotos de productos se sirven por el gateway y las de diagnóstico solo por el endpoint autenticado.
+- Dockerfiles multi-stage: la etapa de producción ya no lleva herramientas de desarrollo (web de 643 a 356 MB; svc-usuarios de 482 a 341 MB).
+- Prueba de infra corregida: el compose de producción acepta volúmenes con nombre y solo rechaza montar carpetas del repo.
+
+**Qué sigue:**
+- Crear el proyecto en Google Cloud y desplegar.
+
+**Bloqueos:** Ninguno.

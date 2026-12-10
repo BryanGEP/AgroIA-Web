@@ -4,6 +4,7 @@ from drf_spectacular.utils import OpenApiExample, extend_schema_field, extend_sc
 from rest_framework import serializers
 
 from agroia_comun.permisos import es_administrador
+from apps.catalogo.imagenes import ImagenField
 from apps.catalogo.models import Producto
 from apps.pedidos import servicios
 from apps.pedidos.models import Carrito, ItemCarrito, ItemPedido, Pedido
@@ -24,6 +25,8 @@ EJEMPLO_DIRECCION = {
 
 
 class ProductoEnCarritoSerializer(serializers.ModelSerializer):
+    imagen = ImagenField(read_only=True)  # la ruta de svc-tienda, no la del almacenamiento
+
     class Meta:
         model = Producto
         fields = ["slug", "nombre", "precio", "unidad", "imagen", "stock"]

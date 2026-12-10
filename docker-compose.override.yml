@@ -12,6 +12,8 @@
 
 services:
   web:
+    build:
+      target: desarrollo  # con pytest y ruff (ver el Dockerfile)
     command: ["sh", "-c", "python manage.py migrate && rm -f static/css/agroia.css && python manage.py tailwind build && python manage.py runserver 0.0.0.0:8000"]
     volumes:
       - ./web:/app
@@ -19,6 +21,8 @@ services:
       - ./ruff.toml:/ruff.toml:ro
 
   svc-usuarios:
+    build:
+      target: desarrollo  # con pytest y ruff (ver el Dockerfile)
     command: ["sh", "-c", "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"]
     volumes:
       - ./svc-usuarios:/app
@@ -26,6 +30,8 @@ services:
       - ./ruff.toml:/ruff.toml:ro
 
   svc-tienda:
+    build:
+      target: desarrollo  # con pytest y ruff (ver el Dockerfile)
     command: ["sh", "-c", "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"]
     volumes:
       - ./svc-tienda:/app
@@ -33,6 +39,8 @@ services:
       - ./ruff.toml:/ruff.toml:ro
 
   svc-contenido:
+    build:
+      target: desarrollo  # con pytest y ruff (ver el Dockerfile)
     command: ["sh", "-c", "python manage.py crear_indices && python manage.py runserver 0.0.0.0:8000"]
     volumes:
       - ./svc-contenido:/app
@@ -41,24 +49,32 @@ services:
 
   # Los procesos de eventos conservan su comando; solo se monta el código.
   svc-usuarios-eventos:
+    build:
+      target: desarrollo  # con pytest y ruff (ver el Dockerfile)
     volumes:
       - ./svc-usuarios:/app
       - ./comun:/comun
       - ./ruff.toml:/ruff.toml:ro
 
   svc-tienda-eventos:
+    build:
+      target: desarrollo  # con pytest y ruff (ver el Dockerfile)
     volumes:
       - ./svc-tienda:/app
       - ./comun:/comun
       - ./ruff.toml:/ruff.toml:ro
 
   svc-contenido-eventos:
+    build:
+      target: desarrollo  # con pytest y ruff (ver el Dockerfile)
     volumes:
       - ./svc-contenido:/app
       - ./comun:/comun
       - ./ruff.toml:/ruff.toml:ro
 
   svc-ia:
+    build:
+      target: desarrollo  # con pytest y ruff (ver el Dockerfile)
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     environment:
       # En Windows los cambios de archivos montados no generan eventos dentro del
@@ -70,6 +86,8 @@ services:
       - ./ruff.toml:/ruff.toml:ro
 
   svc-ia-worker:
+    build:
+      target: desarrollo  # con pytest y ruff (ver el Dockerfile)
     volumes:
       - ./svc-ia:/app
       - ./comun:/comun
