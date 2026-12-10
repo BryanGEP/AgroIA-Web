@@ -13,24 +13,24 @@ Reglas:
 
 | Archivo | Dónde se usa | Fuente | Autor | Licencia |
 | :--- | :--- | :--- | :--- | :--- |
-| oxicloruro.jpg | Oxicloruro de cobre 50% | Pexels | John Doe | CC0 |
-| caldo-bordeles.jpg | Caldo bordelés 1 kg | Pexels | John Doe | CC0 |
-| azoxistrobina.jpg | Azoxistrobina 25% SC | Pexels | John Doe | CC0 |
-| azufre.jpg | Azufre humectable 80% | Pexels | John Doe | CC0 |
-| urea.jpg | Urea 46% | Pexels | John Doe | CC0 |
-| triple-17.jpg | Triple 17 | Pexels | John Doe | CC0 |
-| nitrato-potasio.jpg | Nitrato de potasio | Pexels | John Doe | CC0 |
-| quelato-zinc.jpg | Quelato de zinc y boro | Pexels | John Doe | CC0 |
-| composta.jpg | Composta de lombriz | Pexels | John Doe | CC0 |
-| tijera-poda.jpg | Tijera de poda | Pexels | John Doe | CC0 |
-| serrote-poda.jpg | Serrote de poda | Pexels | John Doe | CC0 |
-| cortador-aguacate.jpg | Cortador de aguacate | Pexels | John Doe | CC0 |
-| aspersora.jpg | Bomba aspersora | Pexels | John Doe | CC0 |
-| manguera-goteo.jpg | Manguera de goteo | Pexels | John Doe | CC0 |
-| microaspersor.jpg | Microaspersor | Pexels | John Doe | CC0 |
-| filtro-anillos.jpg | Filtro de anillos | Pexels | John Doe | CC0 |
-| tensiometro.jpg | Tensiómetro | Pexels | John Doe | CC0 |
-| guantes-nitrilo.jpg | Guantes de nitrilo | Pexels | John Doe | CC0 |
-| mascarilla.jpg | Mascarilla con filtros | Pexels | John Doe | CC0 |
-| malla-sombra.jpg | Malla sombra | Pexels | John Doe | CC0 |
-| malla.jpg | Malla sombra | Pexels | John Doe | CC0 |
+| oxicloruro.webp | Oxicloruro de cobre 50% | Pexels | John Doe | CC0 |
+| caldo-bordeles.webp | Caldo bordelés 1 kg | Pexels | John Doe | CC0 |
+| azoxistrobina.webp | Azoxistrobina 25% SC | Pexels | John Doe | CC0 |
+| azufre.webp | Azufre humectable 80% | Pexels | John Doe | CC0 |
+| urea.webp | Urea 46% | Pexels | John Doe | CC0 |
+| triple-17.webp | Triple 17 | Pexels | John Doe | CC0 |
+| nitrato-potasio.webp | Nitrato de potasio | Pexels | John Doe | CC0 |
+| quelato-zinc.webp | Quelato de zinc y boro | Pexels | John Doe | CC0 |
+| composta.webp | Composta de lombriz | Pexels | John Doe | CC0 |
+| tijera-poda.webp | Tijera de poda | Pexels | John Doe | CC0 |
+| serrote-poda.webp | Serrote de poda | Pexels | John Doe | CC0 |
+| cortador-aguacate.webp | Cortador de aguacate | Pexels | John Doe | CC0 |
+| aspersora.webp | Bomba aspersora | Pexels | John Doe | CC0 |
+| manguera-goteo.webp | Manguera de goteo | Pexels | John Doe | CC0 |
+| microaspersor.webp | Microaspersor | Pexels | John Doe | CC0 |
+| filtro-anillos.webp | Filtro de anillos | Pexels | John Doe | CC0 |
+| tensiometro.webp | Tensiómetro | Pexels | John Doe | CC0 |
+| guantes-nitrilo.webp | Guantes de nitrilo | Pexels | John Doe | CC0 |
+| mascarilla.webp | Mascarilla con filtros | Pexels | John Doe | CC0 |
+| malla-sombra.webp | Malla sombra | Pexels | John Doe | CC0 |
+| malla.webp | Malla sombra | Pexels | John Doe | CC0 |

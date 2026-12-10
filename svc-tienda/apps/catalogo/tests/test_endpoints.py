@@ -341,3 +341,10 @@ def test_categoria_trae_cuantos_productos_tiene(admin):
 
     assert listado["riego"] == 3
     assert detalle["productos"] == 3
+
+
+def test_las_fotos_webp_se_sirven_como_imagen():
+    """python:3.12-slim no conoce .webp; settings.py lo registra (las fotos demo son WebP)."""
+    import mimetypes
+
+    assert mimetypes.guess_type("productos/urea.webp")[0] == "image/webp"
