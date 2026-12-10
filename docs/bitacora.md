@@ -242,3 +242,21 @@ Se cargará a Jira como evidencia de los dailies de cada sprint.
 - Crear el proyecto en Google Cloud y desplegar.
 
 **Bloqueos:** Ninguno.
+
+## 2026-12-09 · Sprint 5
+
+**Integrante:** Bryan Gael Esquivel Pérez
+
+**Qué se hizo:**
+- Despliegue en Google Cloud (proyecto `agroia-web-tecnm`): web, svc-usuarios, svc-tienda, svc-contenido y svc-ia en Cloud Run (solo web pública), y una máquina virtual con PostgreSQL, MongoDB, Redis, el agente, los consumidores de eventos y el worker de IA.
+- Fotos en Cloud Storage privado, 16 secretos en Secret Manager, imágenes en Artifact Registry construidas con Cloud Build y firewall sin SSH ni RDP abiertos a internet.
+- Datos iniciales con Cloud Run Jobs: catálogo demo y asignación del administrador.
+- CD con GitHub Actions al hacer push a main, autenticado con Workload Identity Federation (sin llaves).
+- Prueba en la nube: registro y verificación por correo, pedido y pago, eventos por Redis en la bitácora, chat con el agente y diagnóstico por imagen.
+- Alerta de presupuesto de 180 MXN; la máquina virtual se apaga cuando no se usa.
+- Corrección: la imagen procesada del diagnóstico se sirve con su tipo real.
+
+**Qué sigue:**
+- Documento de la Entrega 5, Jira con todos los sprints y demo final.
+
+**Bloqueos:** Ninguno.
