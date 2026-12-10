@@ -356,6 +356,7 @@ Este proyecto está bajo la licencia MIT. Consulta el archivo [LICENSE](LICENSE)
 - **HTMX y Alpine.js:** incluidos en `web/static/vendor/`.
 - **Fotos:** los créditos están en [docs/creditos-imagenes.md](docs/creditos-imagenes.md).
 - **Agente conversacional:** código en el repositorio [BryanGEP/AgroIA](https://github.com/BryanGEP/AgroIA).
+- **Quitar el fondo del diagnóstico:** `svc-ia/app/fondo.py` reproduce parte de [rembg](https://github.com/danielgatis/rembg) 2.0.87 (Daniel Gatis, licencia MIT) y usa el modelo [U²-Net](https://github.com/xuebinqin/U-2-Net) `u2netp` (Xuebin Qin et al., licencia Apache-2.0), que se descarga al construir la imagen. Detalle en [svc-ia/README.md](svc-ia/README.md#licencias-de-terceros).
 
 ## Equipo
 
