@@ -205,6 +205,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Fotos de diagnóstico e imágenes procesadas (default_storage): svc-contenido las guarda y
+    # las sirve, y svc-contenido-eventos guarda las procesadas; las dos necesitan la misma
+    # carpeta. El volumen hereda el dueño (agroia) de /app/media de la imagen. En la Entrega 5
+    # pasa a Cloud Storage.
+    volumes:
+      - contenido_media:/app/media
     networks: [agroia]
 
   # Consumidor de eventos de svc-contenido: misma imagen y código, otro comando. Lee los
@@ -232,6 +238,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Fotos de diagnóstico e imágenes procesadas (default_storage): svc-contenido las guarda y
+    # las sirve, y svc-contenido-eventos guarda las procesadas; las dos necesitan la misma
+    # carpeta. El volumen hereda el dueño (agroia) de /app/media de la imagen. En la Entrega 5
+    # pasa a Cloud Storage.
+    volumes:
+      - contenido_media:/app/media
     networks: [agroia]
 
   svc-ia:
@@ -428,6 +440,7 @@ secrets:
 
 volumes:
   postgres_datos:
+  contenido_media:
   mongo_datos:
   agente_db_datos:
   modelos_hf:

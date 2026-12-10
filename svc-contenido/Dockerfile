@@ -30,6 +30,9 @@ COPY ruff.toml /ruff.toml
 COPY --chown=agroia:agroia svc-contenido/ .
 
 USER agroia
+# Carpeta de los archivos que se suben en ejecución (default_storage), creada aquí con dueño
+# agroia: el contenedor arranca sin chmod a mano (en Cloud Run no hay forma de hacerlo).
+RUN mkdir -p /app/media
 EXPOSE 8000
 
 # Sin base relacional no hay migraciones (ver config/settings.py); en su lugar se
