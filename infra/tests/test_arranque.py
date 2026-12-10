@@ -46,9 +46,17 @@ def test_web_fija_whitenoise():
 
 
 def test_compose_base_no_monta_codigo():
+    """La base no monta carpetas del repo en /app (eso es del override). Los volúmenes con
+    nombre, como contenido_media:/app/media, sí se permiten."""
     base = sin_comentarios(leer("docker-compose.yml"))
+    montajes_de_codigo = [
+        linea.strip()
+        for linea in base.splitlines()
+        if linea.strip().startswith(("- ./", "- ../")) and ":/app" in linea
+    ]
 
-    assert ":/app" not in base
+    assert montajes_de_codigo == []
+    assert "contenido_media:/app/media" in base  # un volumen con nombre no es código
     assert "WATCHFILES" not in base
 
 

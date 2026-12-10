@@ -34,16 +34,31 @@ def test_el_ultimo_user_no_es_root(servicio):
     assert usuarios[-1].split(":")[0] not in {"root", "0"}
 
 
+def etapas(servicio: str) -> list[list[tuple[str, str]]]:
+    """Las instrucciones de cada etapa (multi-stage: una por FROM)."""
+    resultado = []
+    for instruccion, argumentos in instrucciones(servicio):
+        if instruccion == "FROM":
+            resultado.append([])
+        if resultado:
+            resultado[-1].append((instruccion, argumentos))
+    return resultado
+
+
 @pytest.mark.parametrize("servicio", SERVICIOS)
 def test_user_va_despues_de_instalar_y_antes_de_arrancar(servicio):
-    lista = instrucciones(servicio)
-    posicion_user = next(i for i, (instruccion, _) in enumerate(lista) if instruccion == "USER")
-    pips = [
-        i for i, (instruccion, a) in enumerate(lista) if instruccion == "RUN" and "pip install" in a
-    ]
+    """En cada etapa con USER, pip y los COPY van antes (como root); la final termina en CMD."""
+    todas = etapas(servicio)
+    pips = 0
+    for etapa in todas:
+        posicion_user = next((i for i, (ins, _) in enumerate(etapa) if ins == "USER"), len(etapa))
+        for i, (instruccion, argumentos) in enumerate(etapa):
+            if instruccion == "RUN" and "pip install" in argumentos:
+                pips += 1
+                assert i < posicion_user  # pip corre como root, no como el usuario
+            if instruccion == "COPY":
+                assert i < posicion_user
 
-    assert pips and max(pips) < posicion_user  # pip corre como root, no como el usuario
-    assert all(
-        i < posicion_user for i, (instruccion, _) in enumerate(lista) if instruccion == "COPY"
-    )
-    assert lista[-1][0] == "CMD"
+    assert pips
+    assert any(ins == "USER" for ins, _ in todas[-1])  # la etapa final no corre como root
+    assert todas[-1][-1][0] == "CMD"
