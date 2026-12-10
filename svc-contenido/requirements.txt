@@ -15,7 +15,7 @@ cryptography==50.0.2
 Pillow==13.0.0
 
 # Servidor de producción (BK-05). En desarrollo corre runserver.
-gunicorn==23.0.0
+gunicorn==27.0.1
 
 # Archivos en Google Cloud Storage con ALMACENAMIENTO=gcs (Cloud Run).
 django-storages[google]==1.14.6
