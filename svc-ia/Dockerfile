@@ -20,6 +20,24 @@ RUN useradd --create-home --uid ${UID_USUARIO} --shell /usr/sbin/nologin agroia 
     && mkdir /app && chown agroia:agroia /app
 WORKDIR /app
 
+# Modelo de U²-Net para quitar el fondo antes de clasificar (app/fondo.py). Se descarga aquí,
+# en el build, y se comprueba su sha256: nada se descarga al ejecutar. u2netp (4.6 MB) es el
+# elegido (ver docs/avances/vision-quitar-fondo.md); es de rembg (MIT) y U²-Net (Apache-2.0).
+# Queda en /opt/u2net, fuera de /app (que en desarrollo es un volumen), con permisos de lectura
+# para el usuario agroia.
+ARG U2NET_MODELO=u2netp
+ARG U2NET_URL=https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
+ARG U2NET_SHA256=309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8
+ENV U2NET_HOME=/opt/u2net \
+    IA_FONDO_MODELO=${U2NET_MODELO}
+RUN mkdir -p /opt/u2net \
+    && python -c "import hashlib, sys, urllib.request; \
+datos = urllib.request.urlopen(sys.argv[1], timeout=120).read(); \
+huella = hashlib.sha256(datos).hexdigest(); \
+sys.exit(f'sha256 distinto: {huella}') if huella != sys.argv[2] else open(sys.argv[3], 'wb').write(datos)" \
+       "$U2NET_URL" "$U2NET_SHA256" "/opt/u2net/${U2NET_MODELO}.onnx" \
+    && chmod 755 /opt/u2net && chmod 644 /opt/u2net/*.onnx
+
 # Núcleo de comun en modo editable: docker-compose.yml monta ./comun en /comun.
 COPY comun /comun
 RUN pip install -e /comun

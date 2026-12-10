@@ -19,6 +19,11 @@ Nada de esta carpeta se ejecuta dentro de Docker ni entra en `svc-ia/requirement
 | `../modelos/vision-v1.onnx` | sí (14.5 MB, int8) | El modelo que sirve `svc-ia` |
 | `../modelos/vision-v1.json` | sí | Clases, entrada, preprocesamiento y sha256 del `.onnx` |
 | `metricas.json` | sí | Resultado de `evaluar.py` |
+| `metricas-campo.json` | sí | Resultado de `evaluar.py --carpeta campo`, con todas las variantes medidas |
+| `venv-fondo/` | no | Entorno con rembg 2.0.87, solo para comparar (`comparar_rembg.py`) |
+| `modelos-fondo/` | no | `u2net.onnx`, `u2netp.onnx` e `isnet-general-use.onnx` para medir |
+| `comparacion-rembg-campo.json` | sí | Resultado de `comparar_rembg.py` |
+| `medicion-u2netp.json` | sí | Resultado de `medir_fondo.py u2netp` (tiempo y memoria) |
 
 El `.keras`, el CSV `Avocado labels 1.csv` y la carpeta `ImagenesAguacate` (3983 fotos) se
 piden al equipo (están en el Drive del proyecto, `MachineLearning2026/ProyectoMachineLearning/`).
@@ -111,3 +116,40 @@ clase con menos de 10 fotos se reporta como «aciertos de total», sin porcentaj
 
 Resultado del 4 de diciembre de 2026: 17 aciertos de 55 (sano 4 de 40, roña 13 de 15, sin fotos
 de antracnosis en Commons). Detalle en `docs/avances/modelo-vision.md`.
+
+## Quitar el fondo (diciembre de 2026)
+
+svc-ia le quita el fondo a la foto con U²-Net antes de clasificar (`app/fondo.py`, detalle y
+decisiones en `docs/avances/vision-quitar-fondo.md`). Para medirlo:
+
+1. Modelos de fondo en `modelos-fondo/` (no van en git), de las publicaciones de rembg:
+   `https://github.com/danielgatis/rembg/releases/download/v0.0.0/<modelo>.onnx`, con
+   `u2netp` (sha256 `309c8469…4ddd8`), `u2net` (`8d10d2f3…a912b491`) e `isnet-general-use`
+   (`60920e99…0d964a`). Los sha256 completos están en el avance.
+2. `python evaluar.py --carpeta campo --fondo todos --interpolacion ambas`: cada combinación
+   de quitar el fondo (`ninguno`, `u2net`, `u2netp`, `isnet-general-use`) e interpolación
+   (`nearest`, la del entrenamiento; `bicubic`, la de v2) es una variante de
+   `metricas-campo.json`. `--en-uso` dice cuál va arriba, con detalle por foto. Una foto en la
+   que no se encuentra un aguacate cuenta como no concluyente, no como acierto.
+3. `comparar_rembg.py` (con `venv-fondo`, que tiene `rembg==2.0.87`) comprueba que
+   `app/fondo.py` da las mismas máscaras e imágenes que rembg más las funciones de v2.
+4. `medir_fondo.py <modelo>` mide tiempo por foto y memoria dentro del contenedor de svc-ia
+   (ver su docstring: `docker run --cpus 2 --memory 2g …`).
+
+Resultado con las 55 fotos de campo: sin quitar el fondo 17; u2netp 26 (sano 14 de 40, roña 12
+de 15); u2net 29; isnet 29. svc-ia usa **u2netp** (u2net no ganaba 4 fotos más y pesa 176 MB
+contra 4.6 MB).
+
+**Pendiente (no se hizo):**
+
+- **Las 399 fotos de prueba del dataset con quitar el fondo.** Hacen falta las fotos de
+  `ImagenesAguacate` (Drive del proyecto) en `datos/prueba/` con `preparar_prueba.py`; después,
+  `python evaluar.py --fondo todos --interpolacion ambas --en-uso fondo-u2netp-v1/nearest`. Hasta
+  entonces `metricas.json` sigue siendo el de la foto directa (exactitud 0.917) y no se sabe si
+  quitar el fondo baja el resultado en fotos como las del entrenamiento.
+- **Antracnosis en fotos de campo:** no se midió. Commons no tiene fotos de antracnosis con
+  licencia libre; las métricas de campo son solo de sano y roña.
+- **Prueba manual de antracnosis** en Docker: pendiente hasta tener fotos del dataset o propias.
+- **Fotos de campo propias** del equipo (huertas de la región, con permiso), sobre todo de
+  antracnosis y de frutos sanos en el árbol.
+

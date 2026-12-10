@@ -1,0 +1,29 @@
+{
+  "u2net": {
+    "fotos": 55,
+    "diferencia_max_mascara": 0,
+    "mascaras_de_otro_tamanio": 0,
+    "diferencia_max_imagen": 0,
+    "imagenes_de_otro_tamanio": [],
+    "misma_clase": 55,
+    "clases_distintas": []
+  },
+  "u2netp": {
+    "fotos": 55,
+    "diferencia_max_mascara": 0,
+    "mascaras_de_otro_tamanio": 0,
+    "diferencia_max_imagen": 0,
+    "imagenes_de_otro_tamanio": [],
+    "misma_clase": 55,
+    "clases_distintas": []
+  },
+  "isnet-general-use": {
+    "fotos": 55,
+    "diferencia_max_mascara": 0,
+    "mascaras_de_otro_tamanio": 0,
+    "diferencia_max_imagen": 0,
+    "imagenes_de_otro_tamanio": [],
+    "misma_clase": 55,
+    "clases_distintas": []
+  }
+}

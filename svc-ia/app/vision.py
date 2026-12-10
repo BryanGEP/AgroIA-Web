@@ -92,11 +92,30 @@ def softmax(valores: np.ndarray) -> np.ndarray:
     return exp / exp.sum()
 
 
+def abrir_foto(imagen: bytes) -> Image.Image:
+    """Bytes JPG/PNG → imagen RGB con la orientación EXIF corregida. ImagenIlegible si Pillow no
+    puede abrirla o tiene demasiados píxeles."""
+    try:
+        with Image.open(io.BytesIO(imagen)) as original:
+            if original.width * original.height > MAX_PIXELES:
+                raise ImagenIlegible("La imagen tiene demasiados píxeles.")
+            return ImageOps.exif_transpose(original).convert("RGB")
+    except ImagenIlegible:
+        raise
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as error:
+        # UnidentifiedImageError y los archivos truncados son OSError; un PNG roto, SyntaxError.
+        raise ImagenIlegible("No se pudo leer la imagen.") from error
+
+
 class ClasificadorOnnx:
     """El modelo de visión. Una sola InferenceSession, compartida por los hilos del worker
     (InferenceSession.run es seguro entre hilos)."""
 
-    def __init__(self, ruta_onnx: Path, ruta_json: Path | None = None):
+    def __init__(
+        self, ruta_onnx: Path, ruta_json: Path | None = None, interpolacion: str | None = None
+    ):
+        """`interpolacion` cambia la del `.json` solo para medir (evaluar.py); svc-ia usa la
+        del entrenamiento."""
         ruta_json = ruta_json or ruta_onnx.with_suffix(".json")
         if not ruta_onnx.is_file():
             raise ModeloNoDisponible("sin_archivo_onnx")
@@ -107,6 +126,8 @@ class ClasificadorOnnx:
             self._leer_metadatos(meta)
         except (ValueError, KeyError, TypeError) as error:
             raise ModeloNoDisponible("metadatos_invalidos") from error
+        if interpolacion is not None:
+            self._metodo = METODOS[interpolacion]
         if sha256_de(ruta_onnx) != meta["sha256"]:
             raise ModeloNoDisponible("sha256_distinto")
         self._sesion = ort.InferenceSession(str(ruta_onnx), providers=["CPUExecutionProvider"])
@@ -134,16 +155,11 @@ class ClasificadorOnnx:
 
     def preprocesar(self, imagen: bytes) -> np.ndarray:
         """Bytes JPG/PNG → lote de 1 con la forma, escala y layout del `.json`."""
-        try:
-            with Image.open(io.BytesIO(imagen)) as original:
-                if original.width * original.height > MAX_PIXELES:
-                    raise ImagenIlegible("La imagen tiene demasiados píxeles.")
-                foto = ImageOps.exif_transpose(original).convert("RGB")
-        except ImagenIlegible:
-            raise
-        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as error:
-            # UnidentifiedImageError y los archivos truncados son OSError; un PNG roto, SyntaxError.
-            raise ImagenIlegible("No se pudo leer la imagen.") from error
+        return self.preparar(abrir_foto(imagen))
+
+    def preparar(self, foto: Image.Image) -> np.ndarray:
+        """Imagen ya abierta (por ejemplo, la recortada sin fondo de `app.fondo`) → lote de 1."""
+        foto = foto.convert("RGB")
         if foto.size != self._tamanio:
             foto = foto.resize(self._tamanio, self._metodo)
         arreglo = np.asarray(foto, dtype=np.float32) * self._escala
@@ -156,7 +172,10 @@ class ClasificadorOnnx:
         return np.ascontiguousarray(arreglo[np.newaxis], dtype=np.float32)
 
     def clasificar(self, imagen: bytes) -> ResultadoClasificacion:
-        lote = self.preprocesar(imagen)
+        return self.clasificar_imagen(abrir_foto(imagen))
+
+    def clasificar_imagen(self, foto: Image.Image) -> ResultadoClasificacion:
+        lote = self.preparar(foto)
         salida = np.asarray(self._sesion.run([self._salida], {self._entrada: lote})[0][0])
         salida = salida.astype(np.float64)
         if salida.shape != (len(self.clases),) or not np.isfinite(salida).all():

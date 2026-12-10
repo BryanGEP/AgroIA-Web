@@ -2,332 +2,6076 @@
   "modelo_version": "aguacate-vgg16-v1",
   "archivo": "vision-v1.onnx",
   "sha256": "117fd4e4cfa45b0751d7674fc7c8e3a4bd6de3add6cbf97fa7f04688b7fe1396",
-  "fecha": "2026-12-04",
+  "fecha": "2026-12-09",
   "carpeta": "datos/campo",
-  "fotos": 55,
-  "aciertos": 17,
-  "exactitud": null,
-  "por_clase": {
-    "antracnosis": {
-      "aciertos": 0,
-      "fotos": 0,
-      "pocas_fotos": true
-    },
-    "sano": {
-      "precision": 0.8,
-      "recall": 0.1,
-      "f1": 0.1778,
-      "fotos": 40
-    },
-    "rona": {
-      "precision": 0.4062,
-      "recall": 0.8667,
-      "f1": 0.5532,
-      "fotos": 15
-    }
-  },
-  "matriz_confusion": {
-    "clases": [
-      "antracnosis",
-      "sano",
-      "rona"
-    ],
-    "filas": "real",
-    "columnas": "predicha",
-    "valores": [
-      [
-        0,
-        0,
-        0
-      ],
-      [
-        17,
-        4,
-        19
-      ],
-      [
-        1,
-        1,
-        13
-      ]
-    ]
+  "en_uso": "fondo-u2netp-v1/nearest",
+  "preprocesamiento": {
+    "directo": "la foto entera, redimensionada directo a 224x224",
+    "fondo-<modelo>-v1": "quitar el fondo con U²-Net (app/fondo.py, equivalente a rembg 2.0.87), recortar al aguacate con 5 % de margen y centrar en un lienzo cuadrado blanco; después, 224x224",
+    "interpolacion": "nearest = la del entrenamiento (flow_from_dataframe); bicubic = la de v2"
   },
   "min_fotos_por_clase": 10,
-  "predicciones": [
-    {
-      "archivo": "0376jfAvocado Santa Maria Bulacanfvf 01.jpg",
-      "real": "sano",
-      "predicha": "rona"
+  "resumen": {
+    "directo/bicubic": {
+      "aciertos": 20,
+      "fotos": 55,
+      "exactitud": null,
+      "no_concluyentes": 0,
+      "aciertos_por_clase": {
+        "antracnosis": "0/0",
+        "sano": "6/40",
+        "rona": "14/15"
+      }
     },
-    {
-      "archivo": "0376jfAvocado Santa Maria Bulacanfvf 02.jpg",
-      "real": "sano",
-      "predicha": "rona"
+    "directo/nearest": {
+      "aciertos": 17,
+      "fotos": 55,
+      "exactitud": null,
+      "no_concluyentes": 0,
+      "aciertos_por_clase": {
+        "antracnosis": "0/0",
+        "sano": "4/40",
+        "rona": "13/15"
+      }
     },
-    {
-      "archivo": "0376jfAvocado Santa Maria Bulacanfvf 04.jpg",
-      "real": "sano",
-      "predicha": "rona"
+    "fondo-isnet-general-use-v1/bicubic": {
+      "aciertos": 29,
+      "fotos": 55,
+      "exactitud": null,
+      "no_concluyentes": 0,
+      "aciertos_por_clase": {
+        "antracnosis": "0/0",
+        "sano": "15/40",
+        "rona": "14/15"
+      }
     },
-    {
-      "archivo": "0376jfAvocado Santa Maria Bulacanfvf 08.jpg",
-      "real": "sano",
-      "predicha": "rona"
+    "fondo-isnet-general-use-v1/nearest": {
+      "aciertos": 29,
+      "fotos": 55,
+      "exactitud": null,
+      "no_concluyentes": 0,
+      "aciertos_por_clase": {
+        "antracnosis": "0/0",
+        "sano": "16/40",
+        "rona": "13/15"
+      }
     },
-    {
-      "archivo": "0376jfAvocado Santa Maria Bulacanfvf 09.jpg",
-      "real": "sano",
-      "predicha": "rona"
+    "fondo-u2net-v1/bicubic": {
+      "aciertos": 26,
+      "fotos": 55,
+      "exactitud": null,
+      "no_concluyentes": 0,
+      "aciertos_por_clase": {
+        "antracnosis": "0/0",
+        "sano": "12/40",
+        "rona": "14/15"
+      }
     },
-    {
-      "archivo": "20130304FeteDuCitronMenton 055.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
+    "fondo-u2net-v1/nearest": {
+      "aciertos": 29,
+      "fotos": 55,
+      "exactitud": null,
+      "no_concluyentes": 0,
+      "aciertos_por_clase": {
+        "antracnosis": "0/0",
+        "sano": "15/40",
+        "rona": "14/15"
+      }
     },
-    {
-      "archivo": "AbacateDSC1621.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
+    "fondo-u2netp-v1/bicubic": {
+      "aciertos": 27,
+      "fotos": 55,
+      "exactitud": null,
+      "no_concluyentes": 0,
+      "aciertos_por_clase": {
+        "antracnosis": "0/0",
+        "sano": "14/40",
+        "rona": "13/15"
+      }
     },
-    {
-      "archivo": "Aesthetic butter fruit.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Aguacate or palta fruit.jpg",
-      "real": "sano",
-      "predicha": "sano"
-    },
-    {
-      "archivo": "Aguacates Carupaneros.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Aguacates_ Madrid_ Biocultura_ 2018 02.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Avocado 20150524.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado farmer 01.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Avocado from Contreras Ranch Avocados_ Carpinteria_ California.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Avocado fruit variety in the Philippines.jpg",
-      "real": "sano",
-      "predicha": "sano"
-    },
-    {
-      "archivo": "Avocado Fruits.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Avocado IMGP1082.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Avocado IMGP1128.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado in bowl.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado on tree in Bermuda.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado On Tree.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado Rock _61799297_.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocados Fruit.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Avocados in Seychelles.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Dixi-Persea americana fruit.jpg",
-      "real": "sano",
-      "predicha": "sano"
-    },
-    {
-      "archivo": "Flatbed Farm - April 2023 - Sarah Stierch 01.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Hass Avocado _12164240233_.jpg",
-      "real": "sano",
-      "predicha": "sano"
-    },
-    {
-      "archivo": "Persea americana 0003.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Persea americana Colombia.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Persea americana fruits 2.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Seedless Avocado in Mexico.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Starr-170426-8184-Persea americana-Little Cado variety next years fruit-Hawea Pl Olinda-Maui _35187241216_.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Starr-170426-8187-Persea americana-Little Cado fruit-Hawea Pl Olinda-Maui _35061570052_.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Ugandan avocado fruit on the tree 4.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Ugandan avocado in green and purple.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Ugandan green avocado fruit on the Tree.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Un aguacate verde.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Unripe Avocados _Unsplash_.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Спелый плод авокадо с масштабом.jpg",
-      "real": "sano",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "فاكهة افوجادو على ارفف البقالة.jpg",
-      "real": "sano",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Avocado scab 2016 A1.jpg",
-      "real": "rona",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado scab 2016 A2.jpg",
-      "real": "rona",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado scab 2016 B1.jpg",
-      "real": "rona",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado scab 2016 B2.jpg",
-      "real": "rona",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado scab 2016 B3.jpg",
-      "real": "rona",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado scab 2016 C1.jpg",
-      "real": "rona",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado scab 2016 C2.jpg",
-      "real": "rona",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado scab 2017 A.jpg",
-      "real": "rona",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado scab 2017 Af.jpg",
-      "real": "rona",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado scab 2017 B1.jpg",
-      "real": "rona",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado scab 2017 B2.jpg",
-      "real": "rona",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado scab 2017 B3.jpg",
-      "real": "rona",
-      "predicha": "sano"
-    },
-    {
-      "archivo": "Avocado scab 2017 C.jpg",
-      "real": "rona",
-      "predicha": "antracnosis"
-    },
-    {
-      "archivo": "Avocado scab 2017 D.jpg",
-      "real": "rona",
-      "predicha": "rona"
-    },
-    {
-      "archivo": "Avocado scab 2017 E.jpg",
-      "real": "rona",
-      "predicha": "rona"
+    "fondo-u2netp-v1/nearest": {
+      "aciertos": 26,
+      "fotos": 55,
+      "exactitud": null,
+      "no_concluyentes": 0,
+      "aciertos_por_clase": {
+        "antracnosis": "0/0",
+        "sano": "14/40",
+        "rona": "12/15"
+      }
     }
-  ]
+  },
+  "detalle_en_uso": {
+    "fotos": 55,
+    "aciertos": 26,
+    "no_concluyentes": 0,
+    "exactitud": null,
+    "por_clase": {
+      "antracnosis": {
+        "aciertos": 0,
+        "fotos": 0,
+        "pocas_fotos": true
+      },
+      "sano": {
+        "aciertos": 14,
+        "precision": 0.9333,
+        "recall": 0.35,
+        "f1": 0.5091,
+        "fotos": 40,
+        "no_concluyentes": 0
+      },
+      "rona": {
+        "aciertos": 12,
+        "precision": 0.5714,
+        "recall": 0.8,
+        "f1": 0.6667,
+        "fotos": 15,
+        "no_concluyentes": 0
+      }
+    },
+    "matriz_confusion": {
+      "clases": [
+        "antracnosis",
+        "sano",
+        "rona"
+      ],
+      "filas": "real",
+      "columnas": "predicha (sin las no concluyentes)",
+      "valores": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          17,
+          14,
+          9
+        ],
+        [
+          2,
+          1,
+          12
+        ]
+      ]
+    },
+    "segundos_en_esta_computadora": 32.9,
+    "predicciones": [
+      {
+        "archivo": "0376jfAvocado Santa Maria Bulacanfvf 01.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.6101,
+        "probabilidades": {
+          "antracnosis": 0.6101,
+          "sano": 0.0001,
+          "rona": 0.3898
+        }
+      },
+      {
+        "archivo": "0376jfAvocado Santa Maria Bulacanfvf 02.jpg",
+        "real": "sano",
+        "predicha": "rona",
+        "confianza": 0.9978,
+        "probabilidades": {
+          "antracnosis": 0.0022,
+          "sano": 0.0,
+          "rona": 0.9978
+        }
+      },
+      {
+        "archivo": "0376jfAvocado Santa Maria Bulacanfvf 04.jpg",
+        "real": "sano",
+        "predicha": "rona",
+        "confianza": 0.9978,
+        "probabilidades": {
+          "antracnosis": 0.0022,
+          "sano": 0.0,
+          "rona": 0.9978
+        }
+      },
+      {
+        "archivo": "0376jfAvocado Santa Maria Bulacanfvf 08.jpg",
+        "real": "sano",
+        "predicha": "rona",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.0,
+          "rona": 1.0
+        }
+      },
+      {
+        "archivo": "0376jfAvocado Santa Maria Bulacanfvf 09.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 1.0,
+          "sano": 0.0,
+          "rona": 0.0
+        }
+      },
+      {
+        "archivo": "20130304FeteDuCitronMenton 055.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 0.9402,
+        "probabilidades": {
+          "antracnosis": 0.023,
+          "sano": 0.9402,
+          "rona": 0.0368
+        }
+      },
+      {
+        "archivo": "AbacateDSC1621.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.9974,
+        "probabilidades": {
+          "antracnosis": 0.9974,
+          "sano": 0.0026,
+          "rona": 0.0
+        }
+      },
+      {
+        "archivo": "Aesthetic butter fruit.jpg",
+        "real": "sano",
+        "predicha": "rona",
+        "confianza": 0.9994,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.0006,
+          "rona": 0.9994
+        }
+      },
+      {
+        "archivo": "Aguacate or palta fruit.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 0.9995,
+        "probabilidades": {
+          "antracnosis": 0.0005,
+          "sano": 0.9995,
+          "rona": 0.0
+        }
+      },
+      {
+        "archivo": "Aguacates Carupaneros.jpg",
+        "real": "sano",
+        "predicha": "rona",
+        "confianza": 0.9318,
+        "probabilidades": {
+          "antracnosis": 0.0681,
+          "sano": 0.0001,
+          "rona": 0.9318
+        }
+      },
+      {
+        "archivo": "Aguacates_ Madrid_ Biocultura_ 2018 02.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 1.0,
+          "rona": 0.0
+        }
+      },
+      {
+        "archivo": "Avocado 20150524.jpg",
+        "real": "sano",
+        "predicha": "rona",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.0,
+          "rona": 1.0
+        }
+      },
+      {
+        "archivo": "Avocado farmer 01.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.9374,
+        "probabilidades": {
+          "antracnosis": 0.9374,
+          "sano": 0.0015,
+          "rona": 0.0611
+        }
+      },
+      {
+        "archivo": "Avocado from Contreras Ranch Avocados_ Carpinteria_ California.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.9706,
+        "probabilidades": {
+          "antracnosis": 0.9706,
+          "sano": 0.0,
+          "rona": 0.0294
+        }
+      },
+      {
+        "archivo": "Avocado fruit variety in the Philippines.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 0.9098,
+        "probabilidades": {
+          "antracnosis": 0.0001,
+          "sano": 0.9098,
+          "rona": 0.0901
+        }
+      },
+      {
+        "archivo": "Avocado Fruits.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 1.0,
+          "sano": 0.0,
+          "rona": 0.0
+        }
+      },
+      {
+        "archivo": "Avocado IMGP1082.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.6347,
+        "probabilidades": {
+          "antracnosis": 0.6347,
+          "sano": 0.0679,
+          "rona": 0.2974
+        }
+      },
+      {
+        "archivo": "Avocado IMGP1128.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.7304,
+        "probabilidades": {
+          "antracnosis": 0.7304,
+          "sano": 0.0,
+          "rona": 0.2696
+        }
+      },
+      {
+        "archivo": "Avocado in bowl.jpg",
+        "real": "sano",
+        "predicha": "rona",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.0,
+          "rona": 1.0
+        }
+      },
+      {
+        "archivo": "Avocado on tree in Bermuda.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.9993,
+        "probabilidades": {
+          "antracnosis": 0.9993,
+          "sano": 0.0001,
+          "rona": 0.0006
+        }
+      },
+      {
+        "archivo": "Avocado On Tree.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 0.9926,
+        "probabilidades": {
+          "antracnosis": 0.0055,
+          "sano": 0.9926,
+          "rona": 0.0019
+        }
+      },
+      {
+        "archivo": "Avocado Rock _61799297_.jpg",
+        "real": "sano",
+        "predicha": "rona",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.0,
+          "rona": 1.0
+        }
+      },
+      {
+        "archivo": "Avocados Fruit.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 0.9479,
+        "probabilidades": {
+          "antracnosis": 0.0502,
+          "sano": 0.9479,
+          "rona": 0.0019
+        }
+      },
+      {
+        "archivo": "Avocados in Seychelles.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.9939,
+        "probabilidades": {
+          "antracnosis": 0.9939,
+          "sano": 0.0,
+          "rona": 0.0061
+        }
+      },
+      {
+        "archivo": "Dixi-Persea americana fruit.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 0.9946,
+        "probabilidades": {
+          "antracnosis": 0.0014,
+          "sano": 0.9946,
+          "rona": 0.004
+        }
+      },
+      {
+        "archivo": "Flatbed Farm - April 2023 - Sarah Stierch 01.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 1.0,
+          "sano": 0.0,
+          "rona": 0.0
+        }
+      },
+      {
+        "archivo": "Hass Avocado _12164240233_.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 0.9804,
+        "probabilidades": {
+          "antracnosis": 0.0001,
+          "sano": 0.9804,
+          "rona": 0.0195
+        }
+      },
+      {
+        "archivo": "Persea americana 0003.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 0.7014,
+        "probabilidades": {
+          "antracnosis": 0.1735,
+          "sano": 0.7014,
+          "rona": 0.1251
+        }
+      },
+      {
+        "archivo": "Persea americana Colombia.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 0.9924,
+        "probabilidades": {
+          "antracnosis": 0.0074,
+          "sano": 0.9924,
+          "rona": 0.0002
+        }
+      },
+      {
+        "archivo": "Persea americana fruits 2.jpg",
+        "real": "sano",
+        "predicha": "rona",
+        "confianza": 0.7567,
+        "probabilidades": {
+          "antracnosis": 0.2138,
+          "sano": 0.0295,
+          "rona": 0.7567
+        }
+      },
+      {
+        "archivo": "Seedless Avocado in Mexico.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.6085,
+        "probabilidades": {
+          "antracnosis": 0.6085,
+          "sano": 0.3896,
+          "rona": 0.0019
+        }
+      },
+      {
+        "archivo": "Starr-170426-8184-Persea americana-Little Cado variety next years fruit-Hawea Pl Olinda-Maui _35187241216_.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.9741,
+        "probabilidades": {
+          "antracnosis": 0.9741,
+          "sano": 0.0027,
+          "rona": 0.0232
+        }
+      },
+      {
+        "archivo": "Starr-170426-8187-Persea americana-Little Cado fruit-Hawea Pl Olinda-Maui _35061570052_.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 0.7627,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.7627,
+          "rona": 0.2373
+        }
+      },
+      {
+        "archivo": "Ugandan avocado fruit on the tree 4.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 0.7695,
+        "probabilidades": {
+          "antracnosis": 0.2227,
+          "sano": 0.7695,
+          "rona": 0.0078
+        }
+      },
+      {
+        "archivo": "Ugandan avocado in green and purple.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.7636,
+        "probabilidades": {
+          "antracnosis": 0.7636,
+          "sano": 0.2299,
+          "rona": 0.0065
+        }
+      },
+      {
+        "archivo": "Ugandan green avocado fruit on the Tree.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.9841,
+        "probabilidades": {
+          "antracnosis": 0.9841,
+          "sano": 0.0025,
+          "rona": 0.0134
+        }
+      },
+      {
+        "archivo": "Un aguacate verde.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.7728,
+        "probabilidades": {
+          "antracnosis": 0.7728,
+          "sano": 0.2077,
+          "rona": 0.0195
+        }
+      },
+      {
+        "archivo": "Unripe Avocados _Unsplash_.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 0.5749,
+        "probabilidades": {
+          "antracnosis": 0.4213,
+          "sano": 0.5749,
+          "rona": 0.0038
+        }
+      },
+      {
+        "archivo": "Спелый плод авокадо с масштабом.jpg",
+        "real": "sano",
+        "predicha": "sano",
+        "confianza": 0.8617,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.8617,
+          "rona": 0.1383
+        }
+      },
+      {
+        "archivo": "فاكهة افوجادو على ارفف البقالة.jpg",
+        "real": "sano",
+        "predicha": "antracnosis",
+        "confianza": 0.9978,
+        "probabilidades": {
+          "antracnosis": 0.9978,
+          "sano": 0.0002,
+          "rona": 0.002
+        }
+      },
+      {
+        "archivo": "Avocado scab 2016 A1.jpg",
+        "real": "rona",
+        "predicha": "rona",
+        "confianza": 0.9943,
+        "probabilidades": {
+          "antracnosis": 0.0001,
+          "sano": 0.0056,
+          "rona": 0.9943
+        }
+      },
+      {
+        "archivo": "Avocado scab 2016 A2.jpg",
+        "real": "rona",
+        "predicha": "rona",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.0,
+          "rona": 1.0
+        }
+      },
+      {
+        "archivo": "Avocado scab 2016 B1.jpg",
+        "real": "rona",
+        "predicha": "rona",
+        "confianza": 0.869,
+        "probabilidades": {
+          "antracnosis": 0.0513,
+          "sano": 0.0797,
+          "rona": 0.869
+        }
+      },
+      {
+        "archivo": "Avocado scab 2016 B2.jpg",
+        "real": "rona",
+        "predicha": "rona",
+        "confianza": 0.9971,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.0029,
+          "rona": 0.9971
+        }
+      },
+      {
+        "archivo": "Avocado scab 2016 B3.jpg",
+        "real": "rona",
+        "predicha": "rona",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.0,
+          "rona": 1.0
+        }
+      },
+      {
+        "archivo": "Avocado scab 2016 C1.jpg",
+        "real": "rona",
+        "predicha": "rona",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.0,
+          "rona": 1.0
+        }
+      },
+      {
+        "archivo": "Avocado scab 2016 C2.jpg",
+        "real": "rona",
+        "predicha": "rona",
+        "confianza": 0.9872,
+        "probabilidades": {
+          "antracnosis": 0.0128,
+          "sano": 0.0,
+          "rona": 0.9872
+        }
+      },
+      {
+        "archivo": "Avocado scab 2017 A.jpg",
+        "real": "rona",
+        "predicha": "rona",
+        "confianza": 0.9822,
+        "probabilidades": {
+          "antracnosis": 0.0178,
+          "sano": 0.0,
+          "rona": 0.9822
+        }
+      },
+      {
+        "archivo": "Avocado scab 2017 Af.jpg",
+        "real": "rona",
+        "predicha": "antracnosis",
+        "confianza": 0.8563,
+        "probabilidades": {
+          "antracnosis": 0.8563,
+          "sano": 0.0,
+          "rona": 0.1437
+        }
+      },
+      {
+        "archivo": "Avocado scab 2017 B1.jpg",
+        "real": "rona",
+        "predicha": "rona",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.0,
+          "rona": 1.0
+        }
+      },
+      {
+        "archivo": "Avocado scab 2017 B2.jpg",
+        "real": "rona",
+        "predicha": "rona",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.0,
+          "rona": 1.0
+        }
+      },
+      {
+        "archivo": "Avocado scab 2017 B3.jpg",
+        "real": "rona",
+        "predicha": "sano",
+        "confianza": 0.65,
+        "probabilidades": {
+          "antracnosis": 0.0002,
+          "sano": 0.65,
+          "rona": 0.3498
+        }
+      },
+      {
+        "archivo": "Avocado scab 2017 C.jpg",
+        "real": "rona",
+        "predicha": "antracnosis",
+        "confianza": 0.9999,
+        "probabilidades": {
+          "antracnosis": 0.9999,
+          "sano": 0.0,
+          "rona": 0.0001
+        }
+      },
+      {
+        "archivo": "Avocado scab 2017 D.jpg",
+        "real": "rona",
+        "predicha": "rona",
+        "confianza": 0.9955,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.0045,
+          "rona": 0.9955
+        }
+      },
+      {
+        "archivo": "Avocado scab 2017 E.jpg",
+        "real": "rona",
+        "predicha": "rona",
+        "confianza": 1.0,
+        "probabilidades": {
+          "antracnosis": 0.0,
+          "sano": 0.0,
+          "rona": 1.0
+        }
+      }
+    ]
+  },
+  "variantes": {
+    "directo/nearest": {
+      "fotos": 55,
+      "aciertos": 17,
+      "no_concluyentes": 0,
+      "exactitud": null,
+      "por_clase": {
+        "antracnosis": {
+          "aciertos": 0,
+          "fotos": 0,
+          "pocas_fotos": true
+        },
+        "sano": {
+          "aciertos": 4,
+          "precision": 0.8,
+          "recall": 0.1,
+          "f1": 0.1778,
+          "fotos": 40,
+          "no_concluyentes": 0
+        },
+        "rona": {
+          "aciertos": 13,
+          "precision": 0.4062,
+          "recall": 0.8667,
+          "f1": 0.5532,
+          "fotos": 15,
+          "no_concluyentes": 0
+        }
+      },
+      "matriz_confusion": {
+        "clases": [
+          "antracnosis",
+          "sano",
+          "rona"
+        ],
+        "filas": "real",
+        "columnas": "predicha (sin las no concluyentes)",
+        "valores": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            17,
+            4,
+            19
+          ],
+          [
+            1,
+            1,
+            13
+          ]
+        ]
+      },
+      "segundos_en_esta_computadora": 2.1,
+      "predicciones": [
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 02.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9996,
+          "probabilidades": {
+            "antracnosis": 0.0004,
+            "sano": 0.0,
+            "rona": 0.9996
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 04.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 08.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 09.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9911,
+          "probabilidades": {
+            "antracnosis": 0.0089,
+            "sano": 0.0,
+            "rona": 0.9911
+          }
+        },
+        {
+          "archivo": "20130304FeteDuCitronMenton 055.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.9999,
+            "sano": 0.0,
+            "rona": 0.0001
+          }
+        },
+        {
+          "archivo": "AbacateDSC1621.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aesthetic butter fruit.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Aguacate or palta fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9678,
+          "probabilidades": {
+            "antracnosis": 0.0107,
+            "sano": 0.9678,
+            "rona": 0.0215
+          }
+        },
+        {
+          "archivo": "Aguacates Carupaneros.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Aguacates_ Madrid_ Biocultura_ 2018 02.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado 20150524.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado farmer 01.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9997,
+          "probabilidades": {
+            "antracnosis": 0.9997,
+            "sano": 0.0,
+            "rona": 0.0003
+          }
+        },
+        {
+          "archivo": "Avocado from Contreras Ranch Avocados_ Carpinteria_ California.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.8394,
+          "probabilidades": {
+            "antracnosis": 0.8394,
+            "sano": 0.0,
+            "rona": 0.1606
+          }
+        },
+        {
+          "archivo": "Avocado fruit variety in the Philippines.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9899,
+          "probabilidades": {
+            "antracnosis": 0.0007,
+            "sano": 0.9899,
+            "rona": 0.0094
+          }
+        },
+        {
+          "archivo": "Avocado Fruits.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1082.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.4367,
+          "probabilidades": {
+            "antracnosis": 0.4367,
+            "sano": 0.3169,
+            "rona": 0.2464
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1128.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9616,
+          "probabilidades": {
+            "antracnosis": 0.038,
+            "sano": 0.0004,
+            "rona": 0.9616
+          }
+        },
+        {
+          "archivo": "Avocado in bowl.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado on tree in Bermuda.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.8231,
+          "probabilidades": {
+            "antracnosis": 0.1768,
+            "sano": 0.0001,
+            "rona": 0.8231
+          }
+        },
+        {
+          "archivo": "Avocado On Tree.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.8733,
+          "probabilidades": {
+            "antracnosis": 0.1259,
+            "sano": 0.0008,
+            "rona": 0.8733
+          }
+        },
+        {
+          "archivo": "Avocado Rock _61799297_.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocados Fruit.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9935,
+          "probabilidades": {
+            "antracnosis": 0.9935,
+            "sano": 0.0041,
+            "rona": 0.0024
+          }
+        },
+        {
+          "archivo": "Avocados in Seychelles.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9972,
+          "probabilidades": {
+            "antracnosis": 0.9972,
+            "sano": 0.0,
+            "rona": 0.0028
+          }
+        },
+        {
+          "archivo": "Dixi-Persea americana fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9998,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.9998,
+            "rona": 0.0001
+          }
+        },
+        {
+          "archivo": "Flatbed Farm - April 2023 - Sarah Stierch 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Hass Avocado _12164240233_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9794,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9794,
+            "rona": 0.0206
+          }
+        },
+        {
+          "archivo": "Persea americana 0003.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Persea americana Colombia.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.8708,
+          "probabilidades": {
+            "antracnosis": 0.8708,
+            "sano": 0.1287,
+            "rona": 0.0005
+          }
+        },
+        {
+          "archivo": "Persea americana fruits 2.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Seedless Avocado in Mexico.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Starr-170426-8184-Persea americana-Little Cado variety next years fruit-Hawea Pl Olinda-Maui _35187241216_.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.4839,
+          "probabilidades": {
+            "antracnosis": 0.4839,
+            "sano": 0.1338,
+            "rona": 0.3823
+          }
+        },
+        {
+          "archivo": "Starr-170426-8187-Persea americana-Little Cado fruit-Hawea Pl Olinda-Maui _35061570052_.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.5802,
+          "probabilidades": {
+            "antracnosis": 0.5802,
+            "sano": 0.409,
+            "rona": 0.0108
+          }
+        },
+        {
+          "archivo": "Ugandan avocado fruit on the tree 4.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.6273,
+          "probabilidades": {
+            "antracnosis": 0.6273,
+            "sano": 0.0764,
+            "rona": 0.2963
+          }
+        },
+        {
+          "archivo": "Ugandan avocado in green and purple.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.8167,
+          "probabilidades": {
+            "antracnosis": 0.0891,
+            "sano": 0.0942,
+            "rona": 0.8167
+          }
+        },
+        {
+          "archivo": "Ugandan green avocado fruit on the Tree.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9992,
+          "probabilidades": {
+            "antracnosis": 0.0002,
+            "sano": 0.0006,
+            "rona": 0.9992
+          }
+        },
+        {
+          "archivo": "Un aguacate verde.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Unripe Avocados _Unsplash_.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Спелый плод авокадо с масштабом.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9926,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0074,
+            "rona": 0.9926
+          }
+        },
+        {
+          "archivo": "فاكهة افوجادو على ارفف البقالة.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9998,
+          "probabilidades": {
+            "antracnosis": 0.9998,
+            "sano": 0.0,
+            "rona": 0.0002
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9974,
+          "probabilidades": {
+            "antracnosis": 0.0025,
+            "sano": 0.0001,
+            "rona": 0.9974
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9901,
+          "probabilidades": {
+            "antracnosis": 0.0099,
+            "sano": 0.0,
+            "rona": 0.9901
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B3.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.0,
+            "rona": 0.9999
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 A.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.998,
+          "probabilidades": {
+            "antracnosis": 0.002,
+            "sano": 0.0,
+            "rona": 0.998
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 Af.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.5676,
+          "probabilidades": {
+            "antracnosis": 0.4324,
+            "sano": 0.0,
+            "rona": 0.5676
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B3.jpg",
+          "real": "rona",
+          "predicha": "sano",
+          "confianza": 0.7557,
+          "probabilidades": {
+            "antracnosis": 0.0004,
+            "sano": 0.7557,
+            "rona": 0.2439
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 C.jpg",
+          "real": "rona",
+          "predicha": "antracnosis",
+          "confianza": 0.9975,
+          "probabilidades": {
+            "antracnosis": 0.9975,
+            "sano": 0.0,
+            "rona": 0.0025
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 D.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9992,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0008,
+            "rona": 0.9992
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 E.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        }
+      ]
+    },
+    "directo/bicubic": {
+      "fotos": 55,
+      "aciertos": 20,
+      "no_concluyentes": 0,
+      "exactitud": null,
+      "por_clase": {
+        "antracnosis": {
+          "aciertos": 0,
+          "fotos": 0,
+          "pocas_fotos": true
+        },
+        "sano": {
+          "aciertos": 6,
+          "precision": 1.0,
+          "recall": 0.15,
+          "f1": 0.2609,
+          "fotos": 40,
+          "no_concluyentes": 0
+        },
+        "rona": {
+          "aciertos": 14,
+          "precision": 0.4118,
+          "recall": 0.9333,
+          "f1": 0.5714,
+          "fotos": 15,
+          "no_concluyentes": 0
+        }
+      },
+      "matriz_confusion": {
+        "clases": [
+          "antracnosis",
+          "sano",
+          "rona"
+        ],
+        "filas": "real",
+        "columnas": "predicha (sin las no concluyentes)",
+        "valores": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            14,
+            6,
+            20
+          ],
+          [
+            1,
+            0,
+            14
+          ]
+        ]
+      },
+      "segundos_en_esta_computadora": 2.4,
+      "predicciones": [
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 02.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 04.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 08.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 09.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "20130304FeteDuCitronMenton 055.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "AbacateDSC1621.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9997,
+          "probabilidades": {
+            "antracnosis": 0.9997,
+            "sano": 0.0003,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aesthetic butter fruit.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Aguacate or palta fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9913,
+          "probabilidades": {
+            "antracnosis": 0.0002,
+            "sano": 0.9913,
+            "rona": 0.0085
+          }
+        },
+        {
+          "archivo": "Aguacates Carupaneros.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Aguacates_ Madrid_ Biocultura_ 2018 02.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado 20150524.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado farmer 01.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9959,
+          "probabilidades": {
+            "antracnosis": 0.9959,
+            "sano": 0.0012,
+            "rona": 0.0029
+          }
+        },
+        {
+          "archivo": "Avocado from Contreras Ranch Avocados_ Carpinteria_ California.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9936,
+          "probabilidades": {
+            "antracnosis": 0.0064,
+            "sano": 0.0,
+            "rona": 0.9936
+          }
+        },
+        {
+          "archivo": "Avocado fruit variety in the Philippines.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9962,
+          "probabilidades": {
+            "antracnosis": 0.0004,
+            "sano": 0.9962,
+            "rona": 0.0034
+          }
+        },
+        {
+          "archivo": "Avocado Fruits.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9998,
+          "probabilidades": {
+            "antracnosis": 0.9998,
+            "sano": 0.0,
+            "rona": 0.0002
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1082.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.6794,
+          "probabilidades": {
+            "antracnosis": 0.0029,
+            "sano": 0.6794,
+            "rona": 0.3177
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1128.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9991,
+          "probabilidades": {
+            "antracnosis": 0.0009,
+            "sano": 0.0,
+            "rona": 0.9991
+          }
+        },
+        {
+          "archivo": "Avocado in bowl.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado on tree in Bermuda.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.7042,
+          "probabilidades": {
+            "antracnosis": 0.2955,
+            "sano": 0.0003,
+            "rona": 0.7042
+          }
+        },
+        {
+          "archivo": "Avocado On Tree.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9809,
+          "probabilidades": {
+            "antracnosis": 0.0186,
+            "sano": 0.0005,
+            "rona": 0.9809
+          }
+        },
+        {
+          "archivo": "Avocado Rock _61799297_.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocados Fruit.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.6788,
+          "probabilidades": {
+            "antracnosis": 0.6788,
+            "sano": 0.1791,
+            "rona": 0.1421
+          }
+        },
+        {
+          "archivo": "Avocados in Seychelles.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9917,
+          "probabilidades": {
+            "antracnosis": 0.9917,
+            "sano": 0.0,
+            "rona": 0.0083
+          }
+        },
+        {
+          "archivo": "Dixi-Persea americana fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9999,
+            "rona": 0.0001
+          }
+        },
+        {
+          "archivo": "Flatbed Farm - April 2023 - Sarah Stierch 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Hass Avocado _12164240233_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.7809,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.7809,
+            "rona": 0.2191
+          }
+        },
+        {
+          "archivo": "Persea americana 0003.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Persea americana Colombia.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.775,
+          "probabilidades": {
+            "antracnosis": 0.775,
+            "sano": 0.224,
+            "rona": 0.001
+          }
+        },
+        {
+          "archivo": "Persea americana fruits 2.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Seedless Avocado in Mexico.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Starr-170426-8184-Persea americana-Little Cado variety next years fruit-Hawea Pl Olinda-Maui _35187241216_.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.7731,
+          "probabilidades": {
+            "antracnosis": 0.7731,
+            "sano": 0.0064,
+            "rona": 0.2205
+          }
+        },
+        {
+          "archivo": "Starr-170426-8187-Persea americana-Little Cado fruit-Hawea Pl Olinda-Maui _35061570052_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.6133,
+          "probabilidades": {
+            "antracnosis": 0.3783,
+            "sano": 0.6133,
+            "rona": 0.0084
+          }
+        },
+        {
+          "archivo": "Ugandan avocado fruit on the tree 4.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.5452,
+          "probabilidades": {
+            "antracnosis": 0.248,
+            "sano": 0.2068,
+            "rona": 0.5452
+          }
+        },
+        {
+          "archivo": "Ugandan avocado in green and purple.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.5735,
+          "probabilidades": {
+            "antracnosis": 0.5735,
+            "sano": 0.2425,
+            "rona": 0.184
+          }
+        },
+        {
+          "archivo": "Ugandan green avocado fruit on the Tree.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0001,
+            "rona": 0.9999
+          }
+        },
+        {
+          "archivo": "Un aguacate verde.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Unripe Avocados _Unsplash_.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Спелый плод авокадо с масштабом.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9989,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0011,
+            "rona": 0.9989
+          }
+        },
+        {
+          "archivo": "فاكهة افوجادو على ارفف البقالة.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9833,
+          "probabilidades": {
+            "antracnosis": 0.9833,
+            "sano": 0.0,
+            "rona": 0.0167
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.0,
+            "rona": 0.9999
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B3.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 A.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 Af.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.7455,
+          "probabilidades": {
+            "antracnosis": 0.2545,
+            "sano": 0.0,
+            "rona": 0.7455
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B3.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.8792,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.1207,
+            "rona": 0.8792
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 C.jpg",
+          "real": "rona",
+          "predicha": "antracnosis",
+          "confianza": 0.9991,
+          "probabilidades": {
+            "antracnosis": 0.9991,
+            "sano": 0.0,
+            "rona": 0.0009
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 D.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9992,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0008,
+            "rona": 0.9992
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 E.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        }
+      ]
+    },
+    "fondo-u2net-v1/nearest": {
+      "fotos": 55,
+      "aciertos": 29,
+      "no_concluyentes": 0,
+      "exactitud": null,
+      "por_clase": {
+        "antracnosis": {
+          "aciertos": 0,
+          "fotos": 0,
+          "pocas_fotos": true
+        },
+        "sano": {
+          "aciertos": 15,
+          "precision": 1.0,
+          "recall": 0.375,
+          "f1": 0.5455,
+          "fotos": 40,
+          "no_concluyentes": 0
+        },
+        "rona": {
+          "aciertos": 14,
+          "precision": 0.4828,
+          "recall": 0.9333,
+          "f1": 0.6364,
+          "fotos": 15,
+          "no_concluyentes": 0
+        }
+      },
+      "matriz_confusion": {
+        "clases": [
+          "antracnosis",
+          "sano",
+          "rona"
+        ],
+        "filas": "real",
+        "columnas": "predicha (sin las no concluyentes)",
+        "valores": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            10,
+            15,
+            15
+          ],
+          [
+            1,
+            0,
+            14
+          ]
+        ]
+      },
+      "segundos_en_esta_computadora": 46.4,
+      "predicciones": [
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 01.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.4989,
+          "probabilidades": {
+            "antracnosis": 0.1004,
+            "sano": 0.4989,
+            "rona": 0.4007
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 02.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.8542,
+          "probabilidades": {
+            "antracnosis": 0.1457,
+            "sano": 0.0001,
+            "rona": 0.8542
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 04.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 08.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 09.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.7248,
+          "probabilidades": {
+            "antracnosis": 0.2752,
+            "sano": 0.0,
+            "rona": 0.7248
+          }
+        },
+        {
+          "archivo": "20130304FeteDuCitronMenton 055.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "AbacateDSC1621.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9871,
+          "probabilidades": {
+            "antracnosis": 0.9871,
+            "sano": 0.0129,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aesthetic butter fruit.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9964,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0036,
+            "rona": 0.9964
+          }
+        },
+        {
+          "archivo": "Aguacate or palta fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.9999,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aguacates Carupaneros.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9982,
+          "probabilidades": {
+            "antracnosis": 0.0012,
+            "sano": 0.0006,
+            "rona": 0.9982
+          }
+        },
+        {
+          "archivo": "Aguacates_ Madrid_ Biocultura_ 2018 02.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 1.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado 20150524.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado farmer 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.5059,
+          "probabilidades": {
+            "antracnosis": 0.4636,
+            "sano": 0.0305,
+            "rona": 0.5059
+          }
+        },
+        {
+          "archivo": "Avocado from Contreras Ranch Avocados_ Carpinteria_ California.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.8976,
+          "probabilidades": {
+            "antracnosis": 0.0845,
+            "sano": 0.0179,
+            "rona": 0.8976
+          }
+        },
+        {
+          "archivo": "Avocado fruit variety in the Philippines.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9231,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9231,
+            "rona": 0.0769
+          }
+        },
+        {
+          "archivo": "Avocado Fruits.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1082.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.7113,
+          "probabilidades": {
+            "antracnosis": 0.0958,
+            "sano": 0.7113,
+            "rona": 0.1929
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1128.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.5635,
+          "probabilidades": {
+            "antracnosis": 0.5635,
+            "sano": 0.0001,
+            "rona": 0.4364
+          }
+        },
+        {
+          "archivo": "Avocado in bowl.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9636,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0364,
+            "rona": 0.9636
+          }
+        },
+        {
+          "archivo": "Avocado on tree in Bermuda.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9974,
+          "probabilidades": {
+            "antracnosis": 0.9974,
+            "sano": 0.0005,
+            "rona": 0.0021
+          }
+        },
+        {
+          "archivo": "Avocado On Tree.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9492,
+          "probabilidades": {
+            "antracnosis": 0.0457,
+            "sano": 0.9492,
+            "rona": 0.0051
+          }
+        },
+        {
+          "archivo": "Avocado Rock _61799297_.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocados Fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9803,
+          "probabilidades": {
+            "antracnosis": 0.0007,
+            "sano": 0.9803,
+            "rona": 0.019
+          }
+        },
+        {
+          "archivo": "Avocados in Seychelles.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9977,
+          "probabilidades": {
+            "antracnosis": 0.9977,
+            "sano": 0.0,
+            "rona": 0.0023
+          }
+        },
+        {
+          "archivo": "Dixi-Persea americana fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9942,
+          "probabilidades": {
+            "antracnosis": 0.0007,
+            "sano": 0.9942,
+            "rona": 0.0051
+          }
+        },
+        {
+          "archivo": "Flatbed Farm - April 2023 - Sarah Stierch 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9924,
+          "probabilidades": {
+            "antracnosis": 0.0076,
+            "sano": 0.0,
+            "rona": 0.9924
+          }
+        },
+        {
+          "archivo": "Hass Avocado _12164240233_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9787,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9787,
+            "rona": 0.0213
+          }
+        },
+        {
+          "archivo": "Persea americana 0003.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9101,
+          "probabilidades": {
+            "antracnosis": 0.057,
+            "sano": 0.9101,
+            "rona": 0.0329
+          }
+        },
+        {
+          "archivo": "Persea americana Colombia.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9885,
+          "probabilidades": {
+            "antracnosis": 0.0111,
+            "sano": 0.9885,
+            "rona": 0.0004
+          }
+        },
+        {
+          "archivo": "Persea americana fruits 2.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.7066,
+          "probabilidades": {
+            "antracnosis": 0.2784,
+            "sano": 0.015,
+            "rona": 0.7066
+          }
+        },
+        {
+          "archivo": "Seedless Avocado in Mexico.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9504,
+          "probabilidades": {
+            "antracnosis": 0.9504,
+            "sano": 0.0496,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Starr-170426-8184-Persea americana-Little Cado variety next years fruit-Hawea Pl Olinda-Maui _35187241216_.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.75,
+          "probabilidades": {
+            "antracnosis": 0.2373,
+            "sano": 0.0127,
+            "rona": 0.75
+          }
+        },
+        {
+          "archivo": "Starr-170426-8187-Persea americana-Little Cado fruit-Hawea Pl Olinda-Maui _35061570052_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.7486,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.7486,
+            "rona": 0.2514
+          }
+        },
+        {
+          "archivo": "Ugandan avocado fruit on the tree 4.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.5337,
+          "probabilidades": {
+            "antracnosis": 0.4662,
+            "sano": 0.5337,
+            "rona": 0.0001
+          }
+        },
+        {
+          "archivo": "Ugandan avocado in green and purple.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.8207,
+          "probabilidades": {
+            "antracnosis": 0.1386,
+            "sano": 0.8207,
+            "rona": 0.0407
+          }
+        },
+        {
+          "archivo": "Ugandan green avocado fruit on the Tree.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.943,
+          "probabilidades": {
+            "antracnosis": 0.943,
+            "sano": 0.0022,
+            "rona": 0.0548
+          }
+        },
+        {
+          "archivo": "Un aguacate verde.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9758,
+          "probabilidades": {
+            "antracnosis": 0.9758,
+            "sano": 0.0119,
+            "rona": 0.0123
+          }
+        },
+        {
+          "archivo": "Unripe Avocados _Unsplash_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9982,
+          "probabilidades": {
+            "antracnosis": 0.0017,
+            "sano": 0.9982,
+            "rona": 0.0001
+          }
+        },
+        {
+          "archivo": "Спелый плод авокадо с масштабом.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.7644,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.2356,
+            "rona": 0.7644
+          }
+        },
+        {
+          "archivo": "فاكهة افوجادو على ارفف البقالة.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9962,
+          "probabilidades": {
+            "antracnosis": 0.9962,
+            "sano": 0.0,
+            "rona": 0.0038
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.997,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.003,
+            "rona": 0.997
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.7177,
+          "probabilidades": {
+            "antracnosis": 0.2377,
+            "sano": 0.0446,
+            "rona": 0.7177
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9952,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0048,
+            "rona": 0.9952
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B3.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9808,
+          "probabilidades": {
+            "antracnosis": 0.0192,
+            "sano": 0.0,
+            "rona": 0.9808
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 A.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9956,
+          "probabilidades": {
+            "antracnosis": 0.0044,
+            "sano": 0.0,
+            "rona": 0.9956
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 Af.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.7722,
+          "probabilidades": {
+            "antracnosis": 0.2278,
+            "sano": 0.0,
+            "rona": 0.7722
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B3.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.7743,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.2256,
+            "rona": 0.7743
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 C.jpg",
+          "real": "rona",
+          "predicha": "antracnosis",
+          "confianza": 0.9995,
+          "probabilidades": {
+            "antracnosis": 0.9995,
+            "sano": 0.0001,
+            "rona": 0.0004
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 D.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9956,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0044,
+            "rona": 0.9956
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 E.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        }
+      ]
+    },
+    "fondo-u2net-v1/bicubic": {
+      "fotos": 55,
+      "aciertos": 26,
+      "no_concluyentes": 0,
+      "exactitud": null,
+      "por_clase": {
+        "antracnosis": {
+          "aciertos": 0,
+          "fotos": 0,
+          "pocas_fotos": true
+        },
+        "sano": {
+          "aciertos": 12,
+          "precision": 1.0,
+          "recall": 0.3,
+          "f1": 0.4615,
+          "fotos": 40,
+          "no_concluyentes": 0
+        },
+        "rona": {
+          "aciertos": 14,
+          "precision": 0.4375,
+          "recall": 0.9333,
+          "f1": 0.5957,
+          "fotos": 15,
+          "no_concluyentes": 0
+        }
+      },
+      "matriz_confusion": {
+        "clases": [
+          "antracnosis",
+          "sano",
+          "rona"
+        ],
+        "filas": "real",
+        "columnas": "predicha (sin las no concluyentes)",
+        "valores": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            10,
+            12,
+            18
+          ],
+          [
+            1,
+            0,
+            14
+          ]
+        ]
+      },
+      "segundos_en_esta_computadora": 44.3,
+      "predicciones": [
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.8184,
+          "probabilidades": {
+            "antracnosis": 0.0188,
+            "sano": 0.1628,
+            "rona": 0.8184
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 02.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9953,
+          "probabilidades": {
+            "antracnosis": 0.0045,
+            "sano": 0.0002,
+            "rona": 0.9953
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 04.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 08.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 09.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.0,
+            "rona": 0.9999
+          }
+        },
+        {
+          "archivo": "20130304FeteDuCitronMenton 055.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.9999,
+            "sano": 0.0,
+            "rona": 0.0001
+          }
+        },
+        {
+          "archivo": "AbacateDSC1621.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.7182,
+          "probabilidades": {
+            "antracnosis": 0.7182,
+            "sano": 0.2818,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aesthetic butter fruit.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9953,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0047,
+            "rona": 0.9953
+          }
+        },
+        {
+          "archivo": "Aguacate or palta fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 1.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aguacates Carupaneros.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0001,
+            "rona": 0.9999
+          }
+        },
+        {
+          "archivo": "Aguacates_ Madrid_ Biocultura_ 2018 02.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 1.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado 20150524.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado farmer 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9887,
+          "probabilidades": {
+            "antracnosis": 0.0103,
+            "sano": 0.001,
+            "rona": 0.9887
+          }
+        },
+        {
+          "archivo": "Avocado from Contreras Ranch Avocados_ Carpinteria_ California.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9889,
+          "probabilidades": {
+            "antracnosis": 0.0057,
+            "sano": 0.0054,
+            "rona": 0.9889
+          }
+        },
+        {
+          "archivo": "Avocado fruit variety in the Philippines.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9697,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9697,
+            "rona": 0.0303
+          }
+        },
+        {
+          "archivo": "Avocado Fruits.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1082.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.7258,
+          "probabilidades": {
+            "antracnosis": 0.0002,
+            "sano": 0.7258,
+            "rona": 0.274
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1128.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9975,
+          "probabilidades": {
+            "antracnosis": 0.0025,
+            "sano": 0.0,
+            "rona": 0.9975
+          }
+        },
+        {
+          "archivo": "Avocado in bowl.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9987,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0013,
+            "rona": 0.9987
+          }
+        },
+        {
+          "archivo": "Avocado on tree in Bermuda.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9992,
+          "probabilidades": {
+            "antracnosis": 0.9992,
+            "sano": 0.0001,
+            "rona": 0.0007
+          }
+        },
+        {
+          "archivo": "Avocado On Tree.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9079,
+          "probabilidades": {
+            "antracnosis": 0.0771,
+            "sano": 0.9079,
+            "rona": 0.015
+          }
+        },
+        {
+          "archivo": "Avocado Rock _61799297_.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocados Fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9406,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9406,
+            "rona": 0.0594
+          }
+        },
+        {
+          "archivo": "Avocados in Seychelles.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9173,
+          "probabilidades": {
+            "antracnosis": 0.9173,
+            "sano": 0.0,
+            "rona": 0.0827
+          }
+        },
+        {
+          "archivo": "Dixi-Persea americana fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9996,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.9996,
+            "rona": 0.0003
+          }
+        },
+        {
+          "archivo": "Flatbed Farm - April 2023 - Sarah Stierch 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Hass Avocado _12164240233_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9605,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9605,
+            "rona": 0.0395
+          }
+        },
+        {
+          "archivo": "Persea americana 0003.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.8719,
+          "probabilidades": {
+            "antracnosis": 0.077,
+            "sano": 0.8719,
+            "rona": 0.0511
+          }
+        },
+        {
+          "archivo": "Persea americana Colombia.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9969,
+          "probabilidades": {
+            "antracnosis": 0.0026,
+            "sano": 0.9969,
+            "rona": 0.0005
+          }
+        },
+        {
+          "archivo": "Persea americana fruits 2.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9049,
+          "probabilidades": {
+            "antracnosis": 0.0873,
+            "sano": 0.0078,
+            "rona": 0.9049
+          }
+        },
+        {
+          "archivo": "Seedless Avocado in Mexico.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.8955,
+          "probabilidades": {
+            "antracnosis": 0.8955,
+            "sano": 0.1045,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Starr-170426-8184-Persea americana-Little Cado variety next years fruit-Hawea Pl Olinda-Maui _35187241216_.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.8201,
+          "probabilidades": {
+            "antracnosis": 0.1642,
+            "sano": 0.0157,
+            "rona": 0.8201
+          }
+        },
+        {
+          "archivo": "Starr-170426-8187-Persea americana-Little Cado fruit-Hawea Pl Olinda-Maui _35061570052_.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.6944,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.3056,
+            "rona": 0.6944
+          }
+        },
+        {
+          "archivo": "Ugandan avocado fruit on the tree 4.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.6375,
+          "probabilidades": {
+            "antracnosis": 0.6375,
+            "sano": 0.3624,
+            "rona": 0.0001
+          }
+        },
+        {
+          "archivo": "Ugandan avocado in green and purple.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.6957,
+          "probabilidades": {
+            "antracnosis": 0.003,
+            "sano": 0.6957,
+            "rona": 0.3013
+          }
+        },
+        {
+          "archivo": "Ugandan green avocado fruit on the Tree.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9463,
+          "probabilidades": {
+            "antracnosis": 0.9463,
+            "sano": 0.0021,
+            "rona": 0.0516
+          }
+        },
+        {
+          "archivo": "Un aguacate verde.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9249,
+          "probabilidades": {
+            "antracnosis": 0.9249,
+            "sano": 0.0328,
+            "rona": 0.0423
+          }
+        },
+        {
+          "archivo": "Unripe Avocados _Unsplash_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9997,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9997,
+            "rona": 0.0003
+          }
+        },
+        {
+          "archivo": "Спелый плод авокадо с масштабом.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9021,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0979,
+            "rona": 0.9021
+          }
+        },
+        {
+          "archivo": "فاكهة افوجادو على ارفف البقالة.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.7655,
+          "probabilidades": {
+            "antracnosis": 0.7655,
+            "sano": 0.0002,
+            "rona": 0.2343
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0001,
+            "rona": 0.9999
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9997,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0003,
+            "rona": 0.9997
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B3.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9998,
+          "probabilidades": {
+            "antracnosis": 0.0002,
+            "sano": 0.0,
+            "rona": 0.9998
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 A.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9994,
+          "probabilidades": {
+            "antracnosis": 0.0006,
+            "sano": 0.0,
+            "rona": 0.9994
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 Af.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.8607,
+          "probabilidades": {
+            "antracnosis": 0.1393,
+            "sano": 0.0,
+            "rona": 0.8607
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B3.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.6678,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.3322,
+            "rona": 0.6678
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 C.jpg",
+          "real": "rona",
+          "predicha": "antracnosis",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.9999,
+            "sano": 0.0,
+            "rona": 0.0001
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 D.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9989,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0011,
+            "rona": 0.9989
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 E.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        }
+      ]
+    },
+    "fondo-u2netp-v1/nearest": {
+      "fotos": 55,
+      "aciertos": 26,
+      "no_concluyentes": 0,
+      "exactitud": null,
+      "por_clase": {
+        "antracnosis": {
+          "aciertos": 0,
+          "fotos": 0,
+          "pocas_fotos": true
+        },
+        "sano": {
+          "aciertos": 14,
+          "precision": 0.9333,
+          "recall": 0.35,
+          "f1": 0.5091,
+          "fotos": 40,
+          "no_concluyentes": 0
+        },
+        "rona": {
+          "aciertos": 12,
+          "precision": 0.5714,
+          "recall": 0.8,
+          "f1": 0.6667,
+          "fotos": 15,
+          "no_concluyentes": 0
+        }
+      },
+      "matriz_confusion": {
+        "clases": [
+          "antracnosis",
+          "sano",
+          "rona"
+        ],
+        "filas": "real",
+        "columnas": "predicha (sin las no concluyentes)",
+        "valores": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            17,
+            14,
+            9
+          ],
+          [
+            2,
+            1,
+            12
+          ]
+        ]
+      },
+      "segundos_en_esta_computadora": 32.9,
+      "predicciones": [
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 01.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.6101,
+          "probabilidades": {
+            "antracnosis": 0.6101,
+            "sano": 0.0001,
+            "rona": 0.3898
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 02.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9978,
+          "probabilidades": {
+            "antracnosis": 0.0022,
+            "sano": 0.0,
+            "rona": 0.9978
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 04.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9978,
+          "probabilidades": {
+            "antracnosis": 0.0022,
+            "sano": 0.0,
+            "rona": 0.9978
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 08.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 09.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "20130304FeteDuCitronMenton 055.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9402,
+          "probabilidades": {
+            "antracnosis": 0.023,
+            "sano": 0.9402,
+            "rona": 0.0368
+          }
+        },
+        {
+          "archivo": "AbacateDSC1621.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9974,
+          "probabilidades": {
+            "antracnosis": 0.9974,
+            "sano": 0.0026,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aesthetic butter fruit.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9994,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0006,
+            "rona": 0.9994
+          }
+        },
+        {
+          "archivo": "Aguacate or palta fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9995,
+          "probabilidades": {
+            "antracnosis": 0.0005,
+            "sano": 0.9995,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aguacates Carupaneros.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9318,
+          "probabilidades": {
+            "antracnosis": 0.0681,
+            "sano": 0.0001,
+            "rona": 0.9318
+          }
+        },
+        {
+          "archivo": "Aguacates_ Madrid_ Biocultura_ 2018 02.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 1.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado 20150524.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado farmer 01.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9374,
+          "probabilidades": {
+            "antracnosis": 0.9374,
+            "sano": 0.0015,
+            "rona": 0.0611
+          }
+        },
+        {
+          "archivo": "Avocado from Contreras Ranch Avocados_ Carpinteria_ California.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9706,
+          "probabilidades": {
+            "antracnosis": 0.9706,
+            "sano": 0.0,
+            "rona": 0.0294
+          }
+        },
+        {
+          "archivo": "Avocado fruit variety in the Philippines.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9098,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.9098,
+            "rona": 0.0901
+          }
+        },
+        {
+          "archivo": "Avocado Fruits.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1082.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.6347,
+          "probabilidades": {
+            "antracnosis": 0.6347,
+            "sano": 0.0679,
+            "rona": 0.2974
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1128.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.7304,
+          "probabilidades": {
+            "antracnosis": 0.7304,
+            "sano": 0.0,
+            "rona": 0.2696
+          }
+        },
+        {
+          "archivo": "Avocado in bowl.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado on tree in Bermuda.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9993,
+          "probabilidades": {
+            "antracnosis": 0.9993,
+            "sano": 0.0001,
+            "rona": 0.0006
+          }
+        },
+        {
+          "archivo": "Avocado On Tree.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9926,
+          "probabilidades": {
+            "antracnosis": 0.0055,
+            "sano": 0.9926,
+            "rona": 0.0019
+          }
+        },
+        {
+          "archivo": "Avocado Rock _61799297_.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocados Fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9479,
+          "probabilidades": {
+            "antracnosis": 0.0502,
+            "sano": 0.9479,
+            "rona": 0.0019
+          }
+        },
+        {
+          "archivo": "Avocados in Seychelles.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9939,
+          "probabilidades": {
+            "antracnosis": 0.9939,
+            "sano": 0.0,
+            "rona": 0.0061
+          }
+        },
+        {
+          "archivo": "Dixi-Persea americana fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9946,
+          "probabilidades": {
+            "antracnosis": 0.0014,
+            "sano": 0.9946,
+            "rona": 0.004
+          }
+        },
+        {
+          "archivo": "Flatbed Farm - April 2023 - Sarah Stierch 01.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Hass Avocado _12164240233_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9804,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.9804,
+            "rona": 0.0195
+          }
+        },
+        {
+          "archivo": "Persea americana 0003.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.7014,
+          "probabilidades": {
+            "antracnosis": 0.1735,
+            "sano": 0.7014,
+            "rona": 0.1251
+          }
+        },
+        {
+          "archivo": "Persea americana Colombia.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9924,
+          "probabilidades": {
+            "antracnosis": 0.0074,
+            "sano": 0.9924,
+            "rona": 0.0002
+          }
+        },
+        {
+          "archivo": "Persea americana fruits 2.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.7567,
+          "probabilidades": {
+            "antracnosis": 0.2138,
+            "sano": 0.0295,
+            "rona": 0.7567
+          }
+        },
+        {
+          "archivo": "Seedless Avocado in Mexico.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.6085,
+          "probabilidades": {
+            "antracnosis": 0.6085,
+            "sano": 0.3896,
+            "rona": 0.0019
+          }
+        },
+        {
+          "archivo": "Starr-170426-8184-Persea americana-Little Cado variety next years fruit-Hawea Pl Olinda-Maui _35187241216_.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9741,
+          "probabilidades": {
+            "antracnosis": 0.9741,
+            "sano": 0.0027,
+            "rona": 0.0232
+          }
+        },
+        {
+          "archivo": "Starr-170426-8187-Persea americana-Little Cado fruit-Hawea Pl Olinda-Maui _35061570052_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.7627,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.7627,
+            "rona": 0.2373
+          }
+        },
+        {
+          "archivo": "Ugandan avocado fruit on the tree 4.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.7695,
+          "probabilidades": {
+            "antracnosis": 0.2227,
+            "sano": 0.7695,
+            "rona": 0.0078
+          }
+        },
+        {
+          "archivo": "Ugandan avocado in green and purple.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.7636,
+          "probabilidades": {
+            "antracnosis": 0.7636,
+            "sano": 0.2299,
+            "rona": 0.0065
+          }
+        },
+        {
+          "archivo": "Ugandan green avocado fruit on the Tree.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9841,
+          "probabilidades": {
+            "antracnosis": 0.9841,
+            "sano": 0.0025,
+            "rona": 0.0134
+          }
+        },
+        {
+          "archivo": "Un aguacate verde.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.7728,
+          "probabilidades": {
+            "antracnosis": 0.7728,
+            "sano": 0.2077,
+            "rona": 0.0195
+          }
+        },
+        {
+          "archivo": "Unripe Avocados _Unsplash_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.5749,
+          "probabilidades": {
+            "antracnosis": 0.4213,
+            "sano": 0.5749,
+            "rona": 0.0038
+          }
+        },
+        {
+          "archivo": "Спелый плод авокадо с масштабом.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.8617,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.8617,
+            "rona": 0.1383
+          }
+        },
+        {
+          "archivo": "فاكهة افوجادو على ارفف البقالة.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9978,
+          "probabilidades": {
+            "antracnosis": 0.9978,
+            "sano": 0.0002,
+            "rona": 0.002
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9943,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.0056,
+            "rona": 0.9943
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.869,
+          "probabilidades": {
+            "antracnosis": 0.0513,
+            "sano": 0.0797,
+            "rona": 0.869
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9971,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0029,
+            "rona": 0.9971
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B3.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9872,
+          "probabilidades": {
+            "antracnosis": 0.0128,
+            "sano": 0.0,
+            "rona": 0.9872
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 A.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9822,
+          "probabilidades": {
+            "antracnosis": 0.0178,
+            "sano": 0.0,
+            "rona": 0.9822
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 Af.jpg",
+          "real": "rona",
+          "predicha": "antracnosis",
+          "confianza": 0.8563,
+          "probabilidades": {
+            "antracnosis": 0.8563,
+            "sano": 0.0,
+            "rona": 0.1437
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B3.jpg",
+          "real": "rona",
+          "predicha": "sano",
+          "confianza": 0.65,
+          "probabilidades": {
+            "antracnosis": 0.0002,
+            "sano": 0.65,
+            "rona": 0.3498
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 C.jpg",
+          "real": "rona",
+          "predicha": "antracnosis",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.9999,
+            "sano": 0.0,
+            "rona": 0.0001
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 D.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9955,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0045,
+            "rona": 0.9955
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 E.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        }
+      ]
+    },
+    "fondo-u2netp-v1/bicubic": {
+      "fotos": 55,
+      "aciertos": 27,
+      "no_concluyentes": 0,
+      "exactitud": null,
+      "por_clase": {
+        "antracnosis": {
+          "aciertos": 0,
+          "fotos": 0,
+          "pocas_fotos": true
+        },
+        "sano": {
+          "aciertos": 14,
+          "precision": 1.0,
+          "recall": 0.35,
+          "f1": 0.5185,
+          "fotos": 40,
+          "no_concluyentes": 0
+        },
+        "rona": {
+          "aciertos": 13,
+          "precision": 0.4194,
+          "recall": 0.8667,
+          "f1": 0.5652,
+          "fotos": 15,
+          "no_concluyentes": 0
+        }
+      },
+      "matriz_confusion": {
+        "clases": [
+          "antracnosis",
+          "sano",
+          "rona"
+        ],
+        "filas": "real",
+        "columnas": "predicha (sin las no concluyentes)",
+        "valores": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            14,
+            18
+          ],
+          [
+            2,
+            0,
+            13
+          ]
+        ]
+      },
+      "segundos_en_esta_computadora": 34.8,
+      "predicciones": [
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.6943,
+          "probabilidades": {
+            "antracnosis": 0.3056,
+            "sano": 0.0001,
+            "rona": 0.6943
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 02.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9956,
+          "probabilidades": {
+            "antracnosis": 0.0044,
+            "sano": 0.0,
+            "rona": 0.9956
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 04.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 08.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 09.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9998,
+          "probabilidades": {
+            "antracnosis": 0.9998,
+            "sano": 0.0,
+            "rona": 0.0002
+          }
+        },
+        {
+          "archivo": "20130304FeteDuCitronMenton 055.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.5949,
+          "probabilidades": {
+            "antracnosis": 0.0006,
+            "sano": 0.4045,
+            "rona": 0.5949
+          }
+        },
+        {
+          "archivo": "AbacateDSC1621.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9823,
+          "probabilidades": {
+            "antracnosis": 0.9823,
+            "sano": 0.0177,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aesthetic butter fruit.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9992,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0008,
+            "rona": 0.9992
+          }
+        },
+        {
+          "archivo": "Aguacate or palta fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.9999,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aguacates Carupaneros.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9892,
+          "probabilidades": {
+            "antracnosis": 0.0108,
+            "sano": 0.0,
+            "rona": 0.9892
+          }
+        },
+        {
+          "archivo": "Aguacates_ Madrid_ Biocultura_ 2018 02.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 1.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado 20150524.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado farmer 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.8799,
+          "probabilidades": {
+            "antracnosis": 0.1195,
+            "sano": 0.0006,
+            "rona": 0.8799
+          }
+        },
+        {
+          "archivo": "Avocado from Contreras Ranch Avocados_ Carpinteria_ California.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.928,
+          "probabilidades": {
+            "antracnosis": 0.072,
+            "sano": 0.0,
+            "rona": 0.928
+          }
+        },
+        {
+          "archivo": "Avocado fruit variety in the Philippines.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.959,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.959,
+            "rona": 0.0409
+          }
+        },
+        {
+          "archivo": "Avocado Fruits.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1082.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9116,
+          "probabilidades": {
+            "antracnosis": 0.0065,
+            "sano": 0.0819,
+            "rona": 0.9116
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1128.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9935,
+          "probabilidades": {
+            "antracnosis": 0.0065,
+            "sano": 0.0,
+            "rona": 0.9935
+          }
+        },
+        {
+          "archivo": "Avocado in bowl.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado on tree in Bermuda.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9992,
+          "probabilidades": {
+            "antracnosis": 0.9992,
+            "sano": 0.0,
+            "rona": 0.0008
+          }
+        },
+        {
+          "archivo": "Avocado On Tree.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9887,
+          "probabilidades": {
+            "antracnosis": 0.0086,
+            "sano": 0.9887,
+            "rona": 0.0027
+          }
+        },
+        {
+          "archivo": "Avocado Rock _61799297_.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocados Fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9814,
+          "probabilidades": {
+            "antracnosis": 0.0017,
+            "sano": 0.9814,
+            "rona": 0.0169
+          }
+        },
+        {
+          "archivo": "Avocados in Seychelles.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.6032,
+          "probabilidades": {
+            "antracnosis": 0.3967,
+            "sano": 0.0001,
+            "rona": 0.6032
+          }
+        },
+        {
+          "archivo": "Dixi-Persea americana fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9995,
+          "probabilidades": {
+            "antracnosis": 0.0002,
+            "sano": 0.9995,
+            "rona": 0.0003
+          }
+        },
+        {
+          "archivo": "Flatbed Farm - April 2023 - Sarah Stierch 01.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9994,
+          "probabilidades": {
+            "antracnosis": 0.9994,
+            "sano": 0.0,
+            "rona": 0.0006
+          }
+        },
+        {
+          "archivo": "Hass Avocado _12164240233_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9452,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9452,
+            "rona": 0.0548
+          }
+        },
+        {
+          "archivo": "Persea americana 0003.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.5886,
+          "probabilidades": {
+            "antracnosis": 0.2453,
+            "sano": 0.5886,
+            "rona": 0.1661
+          }
+        },
+        {
+          "archivo": "Persea americana Colombia.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9957,
+          "probabilidades": {
+            "antracnosis": 0.0037,
+            "sano": 0.9957,
+            "rona": 0.0006
+          }
+        },
+        {
+          "archivo": "Persea americana fruits 2.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9208,
+          "probabilidades": {
+            "antracnosis": 0.0723,
+            "sano": 0.0069,
+            "rona": 0.9208
+          }
+        },
+        {
+          "archivo": "Seedless Avocado in Mexico.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.7232,
+          "probabilidades": {
+            "antracnosis": 0.2741,
+            "sano": 0.7232,
+            "rona": 0.0027
+          }
+        },
+        {
+          "archivo": "Starr-170426-8184-Persea americana-Little Cado variety next years fruit-Hawea Pl Olinda-Maui _35187241216_.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9588,
+          "probabilidades": {
+            "antracnosis": 0.9588,
+            "sano": 0.0046,
+            "rona": 0.0366
+          }
+        },
+        {
+          "archivo": "Starr-170426-8187-Persea americana-Little Cado fruit-Hawea Pl Olinda-Maui _35061570052_.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.907,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.093,
+            "rona": 0.907
+          }
+        },
+        {
+          "archivo": "Ugandan avocado fruit on the tree 4.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.8269,
+          "probabilidades": {
+            "antracnosis": 0.1671,
+            "sano": 0.8269,
+            "rona": 0.006
+          }
+        },
+        {
+          "archivo": "Ugandan avocado in green and purple.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.7887,
+          "probabilidades": {
+            "antracnosis": 0.0437,
+            "sano": 0.7887,
+            "rona": 0.1676
+          }
+        },
+        {
+          "archivo": "Ugandan green avocado fruit on the Tree.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9889,
+          "probabilidades": {
+            "antracnosis": 0.9889,
+            "sano": 0.0017,
+            "rona": 0.0094
+          }
+        },
+        {
+          "archivo": "Un aguacate verde.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9713,
+          "probabilidades": {
+            "antracnosis": 0.9713,
+            "sano": 0.0083,
+            "rona": 0.0204
+          }
+        },
+        {
+          "archivo": "Unripe Avocados _Unsplash_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9979,
+          "probabilidades": {
+            "antracnosis": 0.001,
+            "sano": 0.9979,
+            "rona": 0.0011
+          }
+        },
+        {
+          "archivo": "Спелый плод авокадо с масштабом.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9186,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9186,
+            "rona": 0.0814
+          }
+        },
+        {
+          "archivo": "فاكهة افوجادو على ارفف البقالة.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.7662,
+          "probabilidades": {
+            "antracnosis": 0.2294,
+            "sano": 0.0044,
+            "rona": 0.7662
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0001,
+            "rona": 0.9999
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9998,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0002,
+            "rona": 0.9998
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B3.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9998,
+          "probabilidades": {
+            "antracnosis": 0.0002,
+            "sano": 0.0,
+            "rona": 0.9998
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 A.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9968,
+          "probabilidades": {
+            "antracnosis": 0.0032,
+            "sano": 0.0,
+            "rona": 0.9968
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 Af.jpg",
+          "real": "rona",
+          "predicha": "antracnosis",
+          "confianza": 0.5725,
+          "probabilidades": {
+            "antracnosis": 0.5725,
+            "sano": 0.0,
+            "rona": 0.4275
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B3.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.6481,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.3518,
+            "rona": 0.6481
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 C.jpg",
+          "real": "rona",
+          "predicha": "antracnosis",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.9999,
+            "sano": 0.0,
+            "rona": 0.0001
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 D.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9994,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0006,
+            "rona": 0.9994
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 E.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        }
+      ]
+    },
+    "fondo-isnet-general-use-v1/nearest": {
+      "fotos": 55,
+      "aciertos": 29,
+      "no_concluyentes": 0,
+      "exactitud": null,
+      "por_clase": {
+        "antracnosis": {
+          "aciertos": 0,
+          "fotos": 0,
+          "pocas_fotos": true
+        },
+        "sano": {
+          "aciertos": 16,
+          "precision": 0.9412,
+          "recall": 0.4,
+          "f1": 0.5614,
+          "fotos": 40,
+          "no_concluyentes": 0
+        },
+        "rona": {
+          "aciertos": 13,
+          "precision": 0.52,
+          "recall": 0.8667,
+          "f1": 0.65,
+          "fotos": 15,
+          "no_concluyentes": 0
+        }
+      },
+      "matriz_confusion": {
+        "clases": [
+          "antracnosis",
+          "sano",
+          "rona"
+        ],
+        "filas": "real",
+        "columnas": "predicha (sin las no concluyentes)",
+        "valores": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            12,
+            16,
+            12
+          ],
+          [
+            1,
+            1,
+            13
+          ]
+        ]
+      },
+      "segundos_en_esta_computadora": 51.9,
+      "predicciones": [
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 01.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9981,
+          "probabilidades": {
+            "antracnosis": 0.9981,
+            "sano": 0.0,
+            "rona": 0.0019
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 02.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.8649,
+          "probabilidades": {
+            "antracnosis": 0.1349,
+            "sano": 0.0002,
+            "rona": 0.8649
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 04.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 08.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 09.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9946,
+          "probabilidades": {
+            "antracnosis": 0.0002,
+            "sano": 0.0052,
+            "rona": 0.9946
+          }
+        },
+        {
+          "archivo": "20130304FeteDuCitronMenton 055.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.5469,
+          "probabilidades": {
+            "antracnosis": 0.5469,
+            "sano": 0.3551,
+            "rona": 0.098
+          }
+        },
+        {
+          "archivo": "AbacateDSC1621.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9896,
+          "probabilidades": {
+            "antracnosis": 0.9896,
+            "sano": 0.0104,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aesthetic butter fruit.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0001,
+            "rona": 0.9999
+          }
+        },
+        {
+          "archivo": "Aguacate or palta fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.9999,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aguacates Carupaneros.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.8946,
+          "probabilidades": {
+            "antracnosis": 0.1041,
+            "sano": 0.0013,
+            "rona": 0.8946
+          }
+        },
+        {
+          "archivo": "Aguacates_ Madrid_ Biocultura_ 2018 02.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 1.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado 20150524.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado farmer 01.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.6338,
+          "probabilidades": {
+            "antracnosis": 0.6338,
+            "sano": 0.0491,
+            "rona": 0.3171
+          }
+        },
+        {
+          "archivo": "Avocado from Contreras Ranch Avocados_ Carpinteria_ California.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.6545,
+          "probabilidades": {
+            "antracnosis": 0.0533,
+            "sano": 0.2922,
+            "rona": 0.6545
+          }
+        },
+        {
+          "archivo": "Avocado fruit variety in the Philippines.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9219,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9219,
+            "rona": 0.0781
+          }
+        },
+        {
+          "archivo": "Avocado Fruits.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1082.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.6145,
+          "probabilidades": {
+            "antracnosis": 0.0221,
+            "sano": 0.6145,
+            "rona": 0.3634
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1128.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.7606,
+          "probabilidades": {
+            "antracnosis": 0.7606,
+            "sano": 0.0001,
+            "rona": 0.2393
+          }
+        },
+        {
+          "archivo": "Avocado in bowl.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9938,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0062,
+            "rona": 0.9938
+          }
+        },
+        {
+          "archivo": "Avocado on tree in Bermuda.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.995,
+          "probabilidades": {
+            "antracnosis": 0.995,
+            "sano": 0.0009,
+            "rona": 0.0041
+          }
+        },
+        {
+          "archivo": "Avocado On Tree.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9908,
+          "probabilidades": {
+            "antracnosis": 0.0092,
+            "sano": 0.9908,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado Rock _61799297_.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocados Fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 1.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocados in Seychelles.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9559,
+          "probabilidades": {
+            "antracnosis": 0.9559,
+            "sano": 0.0,
+            "rona": 0.0441
+          }
+        },
+        {
+          "archivo": "Dixi-Persea americana fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.99,
+          "probabilidades": {
+            "antracnosis": 0.0021,
+            "sano": 0.99,
+            "rona": 0.0079
+          }
+        },
+        {
+          "archivo": "Flatbed Farm - April 2023 - Sarah Stierch 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.0,
+            "rona": 0.9999
+          }
+        },
+        {
+          "archivo": "Hass Avocado _12164240233_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9599,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9599,
+            "rona": 0.0401
+          }
+        },
+        {
+          "archivo": "Persea americana 0003.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.976,
+          "probabilidades": {
+            "antracnosis": 0.0145,
+            "sano": 0.976,
+            "rona": 0.0095
+          }
+        },
+        {
+          "archivo": "Persea americana Colombia.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9747,
+          "probabilidades": {
+            "antracnosis": 0.0249,
+            "sano": 0.9747,
+            "rona": 0.0004
+          }
+        },
+        {
+          "archivo": "Persea americana fruits 2.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.6451,
+          "probabilidades": {
+            "antracnosis": 0.0662,
+            "sano": 0.6451,
+            "rona": 0.2887
+          }
+        },
+        {
+          "archivo": "Seedless Avocado in Mexico.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.7226,
+          "probabilidades": {
+            "antracnosis": 0.7226,
+            "sano": 0.277,
+            "rona": 0.0004
+          }
+        },
+        {
+          "archivo": "Starr-170426-8184-Persea americana-Little Cado variety next years fruit-Hawea Pl Olinda-Maui _35187241216_.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9511,
+          "probabilidades": {
+            "antracnosis": 0.9511,
+            "sano": 0.0017,
+            "rona": 0.0472
+          }
+        },
+        {
+          "archivo": "Starr-170426-8187-Persea americana-Little Cado fruit-Hawea Pl Olinda-Maui _35061570052_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.913,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.913,
+            "rona": 0.087
+          }
+        },
+        {
+          "archivo": "Ugandan avocado fruit on the tree 4.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.5187,
+          "probabilidades": {
+            "antracnosis": 0.4806,
+            "sano": 0.5187,
+            "rona": 0.0007
+          }
+        },
+        {
+          "archivo": "Ugandan avocado in green and purple.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.7774,
+          "probabilidades": {
+            "antracnosis": 0.1813,
+            "sano": 0.7774,
+            "rona": 0.0413
+          }
+        },
+        {
+          "archivo": "Ugandan green avocado fruit on the Tree.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9915,
+          "probabilidades": {
+            "antracnosis": 0.0085,
+            "sano": 0.9915,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Un aguacate verde.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9371,
+          "probabilidades": {
+            "antracnosis": 0.9371,
+            "sano": 0.0575,
+            "rona": 0.0054
+          }
+        },
+        {
+          "archivo": "Unripe Avocados _Unsplash_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 1.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Спелый плод авокадо с масштабом.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.8591,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.1409,
+            "rona": 0.8591
+          }
+        },
+        {
+          "archivo": "فاكهة افوجادو على ارفف البقالة.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9989,
+          "probabilidades": {
+            "antracnosis": 0.9989,
+            "sano": 0.0004,
+            "rona": 0.0007
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9988,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0012,
+            "rona": 0.9988
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9551,
+          "probabilidades": {
+            "antracnosis": 0.0055,
+            "sano": 0.0394,
+            "rona": 0.9551
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9997,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0003,
+            "rona": 0.9997
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B3.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.0,
+            "rona": 0.9999
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 A.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9986,
+          "probabilidades": {
+            "antracnosis": 0.0014,
+            "sano": 0.0,
+            "rona": 0.9986
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 Af.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9672,
+          "probabilidades": {
+            "antracnosis": 0.0328,
+            "sano": 0.0,
+            "rona": 0.9672
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B3.jpg",
+          "real": "rona",
+          "predicha": "sano",
+          "confianza": 0.7172,
+          "probabilidades": {
+            "antracnosis": 0.0002,
+            "sano": 0.7172,
+            "rona": 0.2826
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 C.jpg",
+          "real": "rona",
+          "predicha": "antracnosis",
+          "confianza": 0.9998,
+          "probabilidades": {
+            "antracnosis": 0.9998,
+            "sano": 0.0,
+            "rona": 0.0002
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 D.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9962,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0038,
+            "rona": 0.9962
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 E.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        }
+      ]
+    },
+    "fondo-isnet-general-use-v1/bicubic": {
+      "fotos": 55,
+      "aciertos": 29,
+      "no_concluyentes": 0,
+      "exactitud": null,
+      "por_clase": {
+        "antracnosis": {
+          "aciertos": 0,
+          "fotos": 0,
+          "pocas_fotos": true
+        },
+        "sano": {
+          "aciertos": 15,
+          "precision": 1.0,
+          "recall": 0.375,
+          "f1": 0.5455,
+          "fotos": 40,
+          "no_concluyentes": 0
+        },
+        "rona": {
+          "aciertos": 14,
+          "precision": 0.4375,
+          "recall": 0.9333,
+          "f1": 0.5957,
+          "fotos": 15,
+          "no_concluyentes": 0
+        }
+      },
+      "matriz_confusion": {
+        "clases": [
+          "antracnosis",
+          "sano",
+          "rona"
+        ],
+        "filas": "real",
+        "columnas": "predicha (sin las no concluyentes)",
+        "valores": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            7,
+            15,
+            18
+          ],
+          [
+            1,
+            0,
+            14
+          ]
+        ]
+      },
+      "segundos_en_esta_computadora": 55.1,
+      "predicciones": [
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 01.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9854,
+          "probabilidades": {
+            "antracnosis": 0.9854,
+            "sano": 0.0,
+            "rona": 0.0146
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 02.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9829,
+          "probabilidades": {
+            "antracnosis": 0.0171,
+            "sano": 0.0,
+            "rona": 0.9829
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 04.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 08.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "0376jfAvocado Santa Maria Bulacanfvf 09.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0001,
+            "rona": 0.9999
+          }
+        },
+        {
+          "archivo": "20130304FeteDuCitronMenton 055.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.6998,
+          "probabilidades": {
+            "antracnosis": 0.0111,
+            "sano": 0.6998,
+            "rona": 0.2891
+          }
+        },
+        {
+          "archivo": "AbacateDSC1621.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.7084,
+          "probabilidades": {
+            "antracnosis": 0.7084,
+            "sano": 0.2916,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aesthetic butter fruit.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9998,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0002,
+            "rona": 0.9998
+          }
+        },
+        {
+          "archivo": "Aguacate or palta fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 1.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Aguacates Carupaneros.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9951,
+          "probabilidades": {
+            "antracnosis": 0.0043,
+            "sano": 0.0006,
+            "rona": 0.9951
+          }
+        },
+        {
+          "archivo": "Aguacates_ Madrid_ Biocultura_ 2018 02.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9999,
+            "rona": 0.0001
+          }
+        },
+        {
+          "archivo": "Avocado 20150524.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado farmer 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9891,
+          "probabilidades": {
+            "antracnosis": 0.0067,
+            "sano": 0.0042,
+            "rona": 0.9891
+          }
+        },
+        {
+          "archivo": "Avocado from Contreras Ranch Avocados_ Carpinteria_ California.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9587,
+          "probabilidades": {
+            "antracnosis": 0.0102,
+            "sano": 0.0311,
+            "rona": 0.9587
+          }
+        },
+        {
+          "archivo": "Avocado fruit variety in the Philippines.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9675,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9675,
+            "rona": 0.0325
+          }
+        },
+        {
+          "archivo": "Avocado Fruits.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1082.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.6469,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.353,
+            "rona": 0.6469
+          }
+        },
+        {
+          "archivo": "Avocado IMGP1128.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9993,
+          "probabilidades": {
+            "antracnosis": 0.0007,
+            "sano": 0.0,
+            "rona": 0.9993
+          }
+        },
+        {
+          "archivo": "Avocado in bowl.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.9993,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0007,
+            "rona": 0.9993
+          }
+        },
+        {
+          "archivo": "Avocado on tree in Bermuda.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9979,
+          "probabilidades": {
+            "antracnosis": 0.9979,
+            "sano": 0.0002,
+            "rona": 0.0019
+          }
+        },
+        {
+          "archivo": "Avocado On Tree.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9963,
+          "probabilidades": {
+            "antracnosis": 0.0037,
+            "sano": 0.9963,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado Rock _61799297_.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocados Fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9999,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9999,
+            "rona": 0.0001
+          }
+        },
+        {
+          "archivo": "Avocados in Seychelles.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.993,
+          "probabilidades": {
+            "antracnosis": 0.007,
+            "sano": 0.0,
+            "rona": 0.993
+          }
+        },
+        {
+          "archivo": "Dixi-Persea americana fruit.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9996,
+          "probabilidades": {
+            "antracnosis": 0.0001,
+            "sano": 0.9996,
+            "rona": 0.0003
+          }
+        },
+        {
+          "archivo": "Flatbed Farm - April 2023 - Sarah Stierch 01.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Hass Avocado _12164240233_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9285,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.9285,
+            "rona": 0.0715
+          }
+        },
+        {
+          "archivo": "Persea americana 0003.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9588,
+          "probabilidades": {
+            "antracnosis": 0.0286,
+            "sano": 0.9588,
+            "rona": 0.0126
+          }
+        },
+        {
+          "archivo": "Persea americana Colombia.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9882,
+          "probabilidades": {
+            "antracnosis": 0.0112,
+            "sano": 0.9882,
+            "rona": 0.0006
+          }
+        },
+        {
+          "archivo": "Persea americana fruits 2.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.5333,
+          "probabilidades": {
+            "antracnosis": 0.0474,
+            "sano": 0.4193,
+            "rona": 0.5333
+          }
+        },
+        {
+          "archivo": "Seedless Avocado in Mexico.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.8967,
+          "probabilidades": {
+            "antracnosis": 0.1025,
+            "sano": 0.8967,
+            "rona": 0.0008
+          }
+        },
+        {
+          "archivo": "Starr-170426-8184-Persea americana-Little Cado variety next years fruit-Hawea Pl Olinda-Maui _35187241216_.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9167,
+          "probabilidades": {
+            "antracnosis": 0.9167,
+            "sano": 0.0052,
+            "rona": 0.0781
+          }
+        },
+        {
+          "archivo": "Starr-170426-8187-Persea americana-Little Cado fruit-Hawea Pl Olinda-Maui _35061570052_.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.7604,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.2396,
+            "rona": 0.7604
+          }
+        },
+        {
+          "archivo": "Ugandan avocado fruit on the tree 4.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.8173,
+          "probabilidades": {
+            "antracnosis": 0.1815,
+            "sano": 0.8173,
+            "rona": 0.0012
+          }
+        },
+        {
+          "archivo": "Ugandan avocado in green and purple.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.766,
+          "probabilidades": {
+            "antracnosis": 0.002,
+            "sano": 0.766,
+            "rona": 0.232
+          }
+        },
+        {
+          "archivo": "Ugandan green avocado fruit on the Tree.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 0.9719,
+          "probabilidades": {
+            "antracnosis": 0.028,
+            "sano": 0.9719,
+            "rona": 0.0001
+          }
+        },
+        {
+          "archivo": "Un aguacate verde.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.9738,
+          "probabilidades": {
+            "antracnosis": 0.9738,
+            "sano": 0.0202,
+            "rona": 0.006
+          }
+        },
+        {
+          "archivo": "Unripe Avocados _Unsplash_.jpg",
+          "real": "sano",
+          "predicha": "sano",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 1.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Спелый плод авокадо с масштабом.jpg",
+          "real": "sano",
+          "predicha": "rona",
+          "confianza": 0.8785,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.1215,
+            "rona": 0.8785
+          }
+        },
+        {
+          "archivo": "فاكهة افوجادو على ارفف البقالة.jpg",
+          "real": "sano",
+          "predicha": "antracnosis",
+          "confianza": 0.923,
+          "probabilidades": {
+            "antracnosis": 0.923,
+            "sano": 0.0144,
+            "rona": 0.0626
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9998,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0002,
+            "rona": 0.9998
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 A2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9997,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0003,
+            "rona": 0.9997
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 B3.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2016 C2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 A.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9989,
+          "probabilidades": {
+            "antracnosis": 0.0011,
+            "sano": 0.0,
+            "rona": 0.9989
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 Af.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.992,
+          "probabilidades": {
+            "antracnosis": 0.008,
+            "sano": 0.0,
+            "rona": 0.992
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B1.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B2.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 B3.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.7488,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.2512,
+            "rona": 0.7488
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 C.jpg",
+          "real": "rona",
+          "predicha": "antracnosis",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 1.0,
+            "sano": 0.0,
+            "rona": 0.0
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 D.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 0.9989,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0011,
+            "rona": 0.9989
+          }
+        },
+        {
+          "archivo": "Avocado scab 2017 E.jpg",
+          "real": "rona",
+          "predicha": "rona",
+          "confianza": 1.0,
+          "probabilidades": {
+            "antracnosis": 0.0,
+            "sano": 0.0,
+            "rona": 1.0
+          }
+        }
+      ]
+    }
+  },
+  "clases_no_medidas": [
+    "antracnosis"
+  ],
+  "nota": "Sin fotos de antracnosis en esta carpeta: esa clase NO se midió aquí (sus aciertos salen 0/0). Su único resultado es el del conjunto de prueba."
 }
