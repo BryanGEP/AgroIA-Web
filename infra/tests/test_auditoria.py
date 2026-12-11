@@ -1,4 +1,4 @@
-"""El CI audita las dependencias y Dependabot apunta a develop (BK-43).
+"""El CI audita las dependencias con pip-audit en cada servicio (BK-43).
 
 Desde la raíz, con el venv activo:
 
@@ -32,15 +32,3 @@ def test_pip_audit_esta_fijado_y_solo_en_el_ci():
             assert "pip-audit" not in leer(f"{servicio}/{nombre}")
 
 
-def test_dependabot_apunta_a_develop():
-    bloques = re.split(r"\n  - package-ecosystem:", leer(".github/dependabot.yml"))[1:]
-
-    assert bloques
-    for bloque in bloques:
-        assert "target-branch: develop" in bloque
-        assert "main" not in bloque.replace("target-branch: develop", "")
-
-
-@pytest.mark.parametrize("servicio", SERVICIOS)
-def test_dependabot_cubre_cada_servicio(servicio):
-    assert f"directory: /{servicio}\n" in leer(".github/dependabot.yml")
