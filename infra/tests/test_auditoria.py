@@ -8,7 +8,6 @@ Desde la raíz, con el venv activo:
 import re
 from pathlib import Path
 
-import pytest
 
 RAIZ = Path(__file__).resolve().parent.parent.parent
 SERVICIOS = ["web", "svc-usuarios", "svc-tienda", "svc-contenido", "svc-ia"]
