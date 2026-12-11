@@ -8,7 +8,6 @@ Desde la raíz, con el venv activo:
 import re
 from pathlib import Path
 
-
 RAIZ = Path(__file__).resolve().parent.parent.parent
 SERVICIOS = ["web", "svc-usuarios", "svc-tienda", "svc-contenido", "svc-ia"]
 
@@ -29,5 +28,3 @@ def test_pip_audit_esta_fijado_y_solo_en_el_ci():
     for servicio in SERVICIOS:
         for nombre in ("requirements.txt", "requirements-dev.txt"):
             assert "pip-audit" not in leer(f"{servicio}/{nombre}")
-
-
